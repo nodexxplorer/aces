@@ -22,11 +22,12 @@ const ForgotPasswordPage = lazy(() => import('./pages/auth/PasswordResetOTPPage'
 const StudentSignupPage = lazy(() => import('./pages/auth/StudentSignupPage'));
 const LecturerSignupPage = lazy(() => import('./pages/auth/LecturerSignupPage'));
 const StudentOnboardingPage = lazy(() => import('./pages/onboarding/StudentOnboardingPage'));
-const VerifiedAttendancePage = lazy(() => import('./pages/shared/VerifiedAttendancePage'));
-const StudentVerifiedAttendancePage = lazy(() => import('./pages/student/StudentVerifiedAttendancePage'));
-const StudentAttendancePage = lazy(() => import('./pages/student/AttendancePage'));
-const LecturerAttendancePage = lazy(() => import('./pages/lecturer/LecturerAttendancePage'));
-const AdminAttendancePage = lazy(() => import('./pages/admin/AdminAttendancePage'));
+const AttendanceComingSoonPage = lazy(() => import('./pages/shared/AttendanceComingSoonPage'));
+// const VerifiedAttendancePage = lazy(() => import('./pages/shared/VerifiedAttendancePage'));
+// const StudentVerifiedAttendancePage = lazy(() => import('./pages/student/StudentVerifiedAttendancePage'));
+// const StudentAttendancePage = lazy(() => import('./pages/student/AttendancePage'));
+// const LecturerAttendancePage = lazy(() => import('./pages/lecturer/LecturerAttendancePage'));
+// const AdminAttendancePage = lazy(() => import('./pages/admin/AdminAttendancePage'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 
 // Student
@@ -48,12 +49,12 @@ const LecturerGradesPage = lazy(() => import('./pages/lecturer/GradesPage'));
 const AssignmentsPage = lazy(() => import('./pages/lecturer/AssignmentsPage'));
 const LecturerClassListPage = lazy(() => import('./pages/lecturer/ClassListPage'));
 const LecturerReportsPage = lazy(() => import('./pages/lecturer/LecturerReportsPage'));
-const LecturerAttendanceReviewPage = lazy(() => import('./pages/lecturer/AttendanceReviewPage'));
+// const LecturerAttendanceReviewPage = lazy(() => import('./pages/lecturer/AttendanceReviewPage'));
 const LecturerLeaveRequestsPage = lazy(() => import('./pages/lecturer/LeaveRequestsPage'));
 
 // Class Rep
 const ClassRepDashboard = lazy(() => import('./pages/class-rep/ClassRepDashboard'));
-const AttendancePage = lazy(() => import('./pages/class-rep/AttendancePage'));
+// const AttendancePage = lazy(() => import('./pages/class-rep/AttendancePage'));
 const AssignmentUploadPage = lazy(() => import('./pages/class-rep/AssignmentUploadPage'));
 const PendingRequestsPage = lazy(() => import('./pages/class-rep/PendingRequestsPage'));
 const ClassRepClassListPage = lazy(() => import('./pages/class-rep/ClassListPage'));
@@ -87,7 +88,7 @@ const AISettingsPage = lazy(() => import('./pages/settings/AISettingsPage'));
 const CRFSigningSettingsPage = lazy(() => import('./pages/admin/CRFSigningSettingsPage'));
 const ExamOfficerDashboard = lazy(() => import('./pages/exam-officer/ExamOfficerDashboard'));
 const ExamOfficerCRFSignaturePage = lazy(() => import('./pages/exam-officer/ExamOfficerCRFSignaturePage'));
-const ExamOfficerAttendancePage = lazy(() => import('./pages/exam-officer/ExamOfficerAttendancePage'));
+// const ExamOfficerAttendancePage = lazy(() => import('./pages/exam-officer/ExamOfficerAttendancePage'));
 const ExamOfficerCoursesPage = lazy(() => import('./pages/exam-officer/ExamOfficerCoursesPage'));
 const ExamOfficerProfilePage = lazy(() => import('./pages/exam-officer/ExamOfficerProfilePage'));
 const CourseFormSigningPage = lazy(() => import('./pages/student/CourseFormSigningPage'));
@@ -112,7 +113,7 @@ const ClassNoticeBoardPage = lazy(() => import('./pages/shared/ClassNoticeBoardP
 const ExpensesPage = lazy(() => import('./pages/admin/ExpensesPage'));
 
 // New high-impact features
-const AttendanceCheckinPage = lazy(() => import('./pages/student/AttendanceCheckinPage'));
+// const AttendanceCheckinPage = lazy(() => import('./pages/student/AttendanceCheckinPage'));
 const LecturerCourseMaterialsPage = lazy(() => import('./pages/lecturer/CourseMaterialsPage'));
 
 const SupportPage = lazy(() => import('./pages/shared/SupportPage'));
@@ -256,7 +257,8 @@ const adminPages: { path: string; element: ReactNode }[] = [
   { path: '/admin/invitations', element: <InvitationsPage /> },
   { path: '/admin/user-roles', element: <UserRolesPage /> },
   { path: '/admin/delegate', element: <InvitationsPage /> },
-  { path: '/admin/attendance', element: <AdminAttendancePage /> },
+  // { path: '/admin/attendance', element: <AdminAttendancePage /> },
+  { path: '/admin/attendance', element: <AttendanceComingSoonPage /> },
   { path: '/admin/analytics', element: <AnalyticsPage /> },
   { path: '/admin/sessions', element: <SessionManagementPage /> },
   { path: '/admin/course-hub', element: <CourseHubPage /> },
@@ -538,10 +540,14 @@ export const router = createBrowserRouter([
                   { path: 'courses', element: <CoursesPage /> },
                   { path: 'courses/register', element: <RoleRedirect segment="i" to="/courses?tab=register" /> },
                   { path: 'materials', element: <RoleRedirect segment="i" to="/courses?tab=materials" /> },
-                  { path: 'attendance', element: <StudentVerifiedAttendancePage /> },
+                  /* { path: 'attendance', element: <StudentVerifiedAttendancePage /> },
                   { path: 'attendance/legacy', element: <StudentAttendancePage /> },
                   { path: 'attendance/v1', element: <VerifiedAttendancePage /> },
-                  { path: 'attendance/checkin', element: <AttendanceCheckinPage /> },
+                  { path: 'attendance/checkin', element: <AttendanceCheckinPage /> }, */
+                  { path: 'attendance', element: <AttendanceComingSoonPage /> },
+                  { path: 'attendance/legacy', element: <AttendanceComingSoonPage /> },
+                  { path: 'attendance/v1', element: <AttendanceComingSoonPage /> },
+                  { path: 'attendance/checkin', element: <AttendanceComingSoonPage /> },
                   { path: 'student/jobs', element: <StudentJobBoardPage /> },
                   { path: 'student/applications', element: <MyApplicationsPage /> },
                   { path: 'study-planner', element: <StudyPlannerPage /> },
@@ -589,10 +595,14 @@ export const router = createBrowserRouter([
                   { path: 'assignments', element: <AssignmentsPage /> },
                   { path: 'class-list', element: <LecturerClassListPage /> },
                   { path: 'reports', element: <LecturerReportsPage /> },
-                  { path: 'attendance', element: <LecturerAttendancePage /> },
+                  /* { path: 'attendance', element: <LecturerAttendancePage /> },
                   { path: 'attendance-review', element: <LecturerAttendancePage /> },
                   { path: 'attendance/v1', element: <VerifiedAttendancePage /> },
-                  { path: 'attendance/legacy', element: <LecturerAttendanceReviewPage /> },
+                  { path: 'attendance/legacy', element: <LecturerAttendanceReviewPage /> }, */
+                  { path: 'attendance', element: <AttendanceComingSoonPage /> },
+                  { path: 'attendance-review', element: <AttendanceComingSoonPage /> },
+                  { path: 'attendance/v1', element: <AttendanceComingSoonPage /> },
+                  { path: 'attendance/legacy', element: <AttendanceComingSoonPage /> },
                   { path: 'materials', element: <LecturerCourseMaterialsPage /> },
                   { path: 'leave', element: <LecturerLeaveRequestsPage /> },
                   { path: 'announcements', element: <StudentAnnouncementsPage /> },
@@ -619,9 +629,12 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <RoleRedirect segment="rep" to="/dashboard" /> },
                   { path: 'dashboard', element: <ClassRepDashboard /> },
-                  { path: 'attendance', element: <StudentVerifiedAttendancePage /> },
+                  /* { path: 'attendance', element: <StudentVerifiedAttendancePage /> },
                   { path: 'attendance/v1', element: <VerifiedAttendancePage /> },
-                  { path: 'attendance/legacy', element: <AttendancePage /> },
+                  { path: 'attendance/legacy', element: <AttendancePage /> }, */
+                  { path: 'attendance', element: <AttendanceComingSoonPage /> },
+                  { path: 'attendance/v1', element: <AttendanceComingSoonPage /> },
+                  { path: 'attendance/legacy', element: <AttendanceComingSoonPage /> },
                   { path: 'assignments', element: <AssignmentUploadPage /> },
                   { path: 'pending', element: <PendingRequestsPage /> },
                   { path: 'class-list', element: <ClassRepClassListPage /> },
@@ -684,7 +697,8 @@ export const router = createBrowserRouter([
                   { path: 'courses', element: <ExamOfficerCoursesPage defaultTab="courses" /> },
                   { path: 'courses/:id', element: <CourseDetailPage /> },
                   { path: 'assign-courses', element: <ExamOfficerCoursesPage defaultTab="assign" /> },
-                  { path: 'attendance', element: <ExamOfficerAttendancePage /> },
+                  /* { path: 'attendance', element: <ExamOfficerAttendancePage /> }, */
+                  { path: 'attendance', element: <AttendanceComingSoonPage /> },
                   { path: 'profile', element: <ExamOfficerProfilePage /> },
                 ],
               },
