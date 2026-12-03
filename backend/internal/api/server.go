@@ -309,6 +309,9 @@ func NewServer(store *db.Queries, tenants *tenant.Manager, cfg *config.Config) *
 	api.POST("/invitations/:id/:action", rl, server.actOnAccessInvitation)
 	api.GET("/invitations/:id/events", server.accessInvitationHistory)
 
+	api.GET("/tenants/email-settings", requireCapability(capManageSettings, "hod"), server.getTenantEmailSettings)
+	api.PUT("/tenants/email-settings", requireCapability(capManageSettings, "hod"), server.updateTenantEmailSettings)
+
 	api.GET("/ws", server.handleWebSocket)
 
 	sessions := api.Group("/sessions")
@@ -351,7 +354,7 @@ func NewServer(store *db.Queries, tenants *tenant.Manager, cfg *config.Config) *
 	users := api.Group("/users")
 	{
 		users.POST("", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.createUser)
-		users.GET("", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.listUsers)
+		users.GET("", requireCapability(capManageUsers, "hod", "admin", "delegated_admin", "exam_officer"), server.listUsers)
 		users.GET("/pending-approvals", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.listPendingApprovals)
 		users.PATCH("/me", server.updateMe)
 		users.DELETE("/me", server.deleteMe)
@@ -469,14 +472,14 @@ func NewServer(store *db.Queries, tenants *tenant.Manager, cfg *config.Config) *
 
 	courses := api.Group("/courses")
 	{
-		courses.POST("", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.createCourse)
+		courses.POST("", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.createCourse)
 		courses.GET("", server.listCourses)
 		courses.GET("/filter", server.listCoursesByLevelAndSemester)
 		courses.GET("/count", server.countCourses)
 		courses.GET("/:id", server.getCourse)
 		courses.GET("/:id/class-list", server.getCourseClassList)
-		courses.PUT("/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.updateCourse)
-		courses.DELETE("/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.deleteCourse)
+		courses.PUT("/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.updateCourse)
+		courses.DELETE("/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.deleteCourse)
 	}
 
 	assignments := api.Group("/assignments")
@@ -505,17 +508,17 @@ func NewServer(store *db.Queries, tenants *tenant.Manager, cfg *config.Config) *
 
 	courseRegistrations := api.Group("/course-registrations")
 	{
-		courseRegistrations.POST("", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.createCourseRegistration)
+		courseRegistrations.POST("", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.createCourseRegistration)
 		courseRegistrations.POST("/submit", middleware.RequireRoles("student"), server.submitRegistration)
 		courseRegistrations.GET("/my-course-ids", middleware.RequireRoles("student"), server.listMyRegisteredCourseIDs)
 		courseRegistrations.GET("/student/:student_id", server.listStudentCourseRegistrations)
 		courseRegistrations.GET("/:id", server.getCourseRegistration)
-		courseRegistrations.PUT("/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "class_rep"), server.updateCourseRegistration)
-		courseRegistrations.DELETE("/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.deleteCourseRegistration)
-		courseRegistrations.POST("/:id/courses", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.createRegisteredCourse)
+		courseRegistrations.PUT("/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "class_rep", "exam_officer"), server.updateCourseRegistration)
+		courseRegistrations.DELETE("/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.deleteCourseRegistration)
+		courseRegistrations.POST("/:id/courses", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.createRegisteredCourse)
 		courseRegistrations.GET("/:id/courses", server.listRegisteredCourses)
-		courseRegistrations.PUT("/:id/courses/:registered_course_id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.updateRegisteredCourse)
-		courseRegistrations.DELETE("/:id/courses/:registered_course_id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.deleteRegisteredCourse)
+		courseRegistrations.PUT("/:id/courses/:registered_course_id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.updateRegisteredCourse)
+		courseRegistrations.DELETE("/:id/courses/:registered_course_id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.deleteRegisteredCourse)
 	}
 
 	results := api.Group("/results")
@@ -641,7 +644,7 @@ func NewServer(store *db.Queries, tenants *tenant.Manager, cfg *config.Config) *
 		rolesGroup.POST("/revoke", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.revokeUserRole)
 		rolesGroup.GET("/user/:id", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.listUserRoles)
 		rolesGroup.GET("/user/:id/names", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.listUserRolesByName)
-		rolesGroup.GET("/students", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.searchStudentsForRoleManagement)
+		rolesGroup.GET("/students", requireCapability(capManageUsers, "hod", "admin", "delegated_admin", "exam_officer"), server.searchStudentsForRoleManagement)
 		rolesGroup.GET("/logs", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.listRoleAssignmentLogs)
 		rolesGroup.GET("/logs/user/:id", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.listRoleLogsByUser)
 		rolesGroup.GET("/additional-count", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.countStudentsWithAdditionalRoles)
@@ -787,15 +790,15 @@ func NewServer(store *db.Queries, tenants *tenant.Manager, cfg *config.Config) *
 	// ── Lecturer Management ──
 	lecturers := api.Group("/lecturers")
 	{
-		lecturers.GET("", requireCapability(capManageUsers, "hod", "admin", "delegated_admin"), server.listLecturers)
+		lecturers.GET("", requireCapability(capManageUsers, "hod", "admin", "delegated_admin", "exam_officer"), server.listLecturers)
 		lecturers.GET("/attendance/pending", requireCapability(capManageCourses, "lecturer", "hod", "admin"), server.getLecturerPendingAttendanceReviews)
 		lecturers.GET("/attendance/history", requireCapability(capManageCourses, "lecturer", "hod", "admin"), server.getLecturerAttendanceHistory)
 		lecturers.GET("/attendance/overview", requireCapability(capManageCourses, "lecturer", "hod", "admin"), server.getLecturerCourseAttendanceOverview)
 		lecturers.GET("/:id", requireCapability(capManageUsers, "hod", "admin", "delegated_admin", "lecturer"), server.getLecturerProfile)
 		lecturers.PUT("/:id", requireCapability(capManageUsers, "hod", "admin", "delegated_admin", "lecturer"), server.updateLecturerProfile)
-		lecturers.POST("/assign-course", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.assignCourseToLecturer)
-		lecturers.GET("/:id/assignments", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "lecturer"), server.listLecturerAssignments)
-		lecturers.DELETE("/assignments/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin"), server.removeCourseAssignment)
+		lecturers.POST("/assign-course", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.assignCourseToLecturer)
+		lecturers.GET("/:id/assignments", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "lecturer", "exam_officer"), server.listLecturerAssignments)
+		lecturers.DELETE("/assignments/:id", requireCapability(capManageCourses, "hod", "admin", "delegated_admin", "exam_officer"), server.removeCourseAssignment)
 
 		// Leave
 		lecturers.POST("/leave", middleware.RequireRoles("lecturer"), server.createLeaveRequestHandler)
@@ -851,7 +854,7 @@ func NewServer(store *db.Queries, tenants *tenant.Manager, cfg *config.Config) *
 	// document-signing utility, unrelated to the course-registration data
 	// elsewhere in the app.
 	crfSignatures := api.Group("/crf-signatures")
-	crfSignatures.Use(requireCapability(capManageCourseForms, "hod", "delegated_admin", "admin"))
+	crfSignatures.Use(requireCapability(capManageCourseForms, "hod", "delegated_admin", "admin", "exam_officer"))
 	{
 		crfSignatures.POST("/:kind", server.uploadCRFSignatureAsset)
 		crfSignatures.DELETE("/:kind", server.deleteCRFSignatureAsset)
@@ -867,7 +870,7 @@ func NewServer(store *db.Queries, tenants *tenant.Manager, cfg *config.Config) *
 		crfSigning.GET("/mine", server.getMyCRFSubmission)
 		crfSigning.GET("/drafts", server.listMyCRFDrafts)
 		crfSigning.GET("/history", server.listMyCRFHistory)
-		crfSigning.GET("/all", requireCapability(capManageCourseForms, "hod", "delegated_admin", "admin"), server.listAllCRFHistory)
+		crfSigning.GET("/all", requireCapability(capManageCourseForms, "hod", "delegated_admin", "admin", "exam_officer"), server.listAllCRFHistory)
 		crfSigning.PUT("/:id/placements", server.saveCRFPlacements)
 		crfSigning.POST("/:id/preview", server.previewCRFSubmission)
 		crfSigning.POST("/:id/approve", server.approveCRF)

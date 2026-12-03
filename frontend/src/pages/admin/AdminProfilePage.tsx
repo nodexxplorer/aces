@@ -6,6 +6,7 @@ import { useNotification } from '../../hooks/useNotification';
 import { useDarkMode } from '../../hooks/useDarkMode';
 import { useCurrentDepartment } from '../../components/branding/department';
 import { DepartmentLogo } from '../../components/branding/DepartmentBrand';
+import DepartmentEmailSettingsCard from '../../components/admin/DepartmentEmailSettingsCard';
 import { getMediaUrl } from '../../api/client';
 import { updateBasicInfo, uploadProfilePhoto, getAllAuditLogs, type AuditLog } from '../../api/profile-edit';
 import { getCGPAConfig, updateCGPAConfig } from '../../api/cgpa';
@@ -1145,7 +1146,7 @@ export const AdminProfilePage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => navigate(departmentAdminPath(urlCode, '/admin/complaints'))}
+                      onClick={() => navigate(departmentAdminPath(urlCode, '/admin/system'))}
                       className="px-4 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-xs transition-colors shrink-0"
                     >
                       View
@@ -2191,6 +2192,8 @@ export const AdminProfilePage: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {role === 'hod' && <DepartmentEmailSettingsCard />}
 
             {/* Degree classification */}
             <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800/90 bg-white dark:bg-[#131722] p-6 shadow-sm">

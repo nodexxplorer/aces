@@ -16,7 +16,12 @@ import Card from '../../components/ui/Card';
 
 import { useQuery } from '@tanstack/react-query';
 const roleLabel = (role: InviteRole) =>
-  ({ lecturer: 'Lecturer', delegated_admin: 'Delegated admin', hod: 'HOD (additional access)' })[role];
+  ({
+    lecturer: 'Lecturer',
+    exam_officer: 'Exam Officer',
+    delegated_admin: 'Delegated admin',
+    hod: 'HOD (additional access)',
+  })[role];
 export default function InvitationsPage() {
   const user = useAuthStore((s) => s.user);
   const isHOD = user?.roles?.includes('hod') || user?.role === 'hod';
@@ -148,6 +153,7 @@ export default function InvitationsPage() {
                 className={inputClass}
               >
                 <option value="lecturer">Lecturer</option>
+                <option value="exam_officer">Exam Officer</option>
                 <option value="delegated_admin">Delegated admin</option>
                 <option value="hod">HOD — additional access</option>
               </select>
@@ -179,7 +185,7 @@ export default function InvitationsPage() {
             </fieldset>
           )}
           <Button type="submit" disabled={busy}>
-            {isHOD || role === 'lecturer' ? 'Send invitation' : 'Request HOD approval'}
+            {isHOD || role === 'lecturer' || role === 'exam_officer' ? 'Send invitation' : 'Request HOD approval'}
           </Button>
         </form>
       </Card>

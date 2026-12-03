@@ -2,7 +2,7 @@ import apiClient, { unwrap } from './client';
 import type { AdminGrantKey } from '../config/permissions';
 import type { User, AuthTokens } from '../types';
 
-export type InviteRole = 'lecturer' | 'delegated_admin' | 'hod';
+export type InviteRole = 'lecturer' | 'exam_officer' | 'delegated_admin' | 'hod';
 export interface AccessInvitation {
   id: string;
   email: string;

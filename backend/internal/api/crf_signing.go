@@ -44,10 +44,28 @@ func (server *Server) signSubmissionLinks(sub *db.CRFSigningSubmission) {
 	sub.SignedFilePath = server.uploads.SignStored(sub.SignedFilePath)
 }
 
+// canManageCRFSignatureKind reports whether the caller is allowed to upload or
+// delete the given CRF signature asset kind. HOD and granted delegated admins
+// can manage any kind; an exam_officer can only manage the "exam_officer" kind.
+func canManageCRFSignatureKind(ctx *gin.Context, kind string) bool {
+	if staffAccess(ctx, capManageCourseForms, "hod", "delegated_admin", "admin") {
+		return true
+	}
+	return kind == "exam_officer" && staffAccess(ctx, capManageCourseForms, "exam_officer")
+}
+
+func canAccessCRFSubmissionStaff(ctx *gin.Context) bool {
+	return isStaffRole(ctx, capManageCourseForms) || staffAccess(ctx, capManageCourseForms, "exam_officer")
+}
+
 func (server *Server) uploadCRFSignatureAsset(ctx *gin.Context) {
 	kind := ctx.Param("kind")
 	if !crfSignatureKinds[kind] {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid signature kind"})
+		return
+	}
+	if !canManageCRFSignatureKind(ctx, kind) {
+		ctx.JSON(http.StatusForbidden, gin.H{"error": "exam officer can only manage the exam officer signature"})
 		return
 	}
 
@@ -102,11 +120,15 @@ func (server *Server) uploadCRFSignatureAsset(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, asset)
 }
 
-// deleteCRFSignatureAsset DELETE /crf-signatures/:kind — hod/admin/delegated_admin.
+// deleteCRFSignatureAsset DELETE /crf-signatures/:kind — hod/admin/delegated_admin/exam_officer.
 func (server *Server) deleteCRFSignatureAsset(ctx *gin.Context) {
 	kind := ctx.Param("kind")
 	if !crfSignatureKinds[kind] {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid signature kind"})
+		return
+	}
+	if !canManageCRFSignatureKind(ctx, kind) {
+		ctx.JSON(http.StatusForbidden, gin.H{"error": "exam officer can only manage the exam officer signature"})
 		return
 	}
 
@@ -562,7 +584,7 @@ func (server *Server) getCRFOriginal(ctx *gin.Context) {
 		ctx.JSON(http.StatusNotFound, gin.H{"error": "submission not found"})
 		return
 	}
-	if submission.UserID != userID && !isStaffRole(ctx, capManageCourseForms) {
+	if submission.UserID != userID && !canAccessCRFSubmissionStaff(ctx) {
 		ctx.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 		return
 	}
@@ -597,7 +619,7 @@ func (server *Server) downloadCRFSubmission(ctx *gin.Context) {
 		return
 	}
 
-	if submission.UserID != getUserID(ctx) && !isStaffRole(ctx, capManageCourseForms) {
+	if submission.UserID != getUserID(ctx) && !canAccessCRFSubmissionStaff(ctx) {
 		ctx.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 		return
 	}
@@ -658,6 +680,7 @@ func (server *Server) stampCRFPDFWithPlacements(ctx context.Context, queries *db
 	}
 
 	stamps := make([]utils.SignatureStamp, 0, len(placements))
+	hodStamps := make([]utils.SignatureStamp, 0, 1)
 	for kind, p := range placements {
 		if kind == "watermark" {
 			continue // anti-fraud watermark badge (name, reg no, QR) is rendered separately below
@@ -681,42 +704,42 @@ func (server *Server) stampCRFPDFWithPlacements(ctx context.Context, queries *db
 			stamp.DateFontSize = p.DateFontSize
 		}
 		stamps = append(stamps, stamp)
+		if kind == "hod" {
+			hodStamps = append(hodStamps, stamp)
+		}
 	}
 	if len(stamps) == 0 {
 		return nil, fmt.Errorf("none of the placed signatures are configured anymore — contact the department office")
 	}
 
 	// Department stamp: rendered once in memory (blue, with the University
-	// of Uyo logo in the middle) and layered on top of every placed
-	// signature. Its top line names the department the form belongs to.
-	// pdfcpu draws a page's watermarks in the order they were added, so
-	// appending these after the signature stamps puts the department stamp
-	// above the signature ink.
-	stampCfg, err := departmentStampConfig(ctx)
-	if err != nil {
-		return nil, err
-	}
-	stampPNG, err := utils.DeptStampPNG(deptStampPxW, deptStampPxH, stampCfg)
-	if err != nil {
-		return nil, fmt.Errorf("could not render department stamp")
-	}
-	sigCount := len(stamps)
-	for i := 0; i < sigCount; i++ {
-		sig := stamps[i]
-		// Share the signature's bottom edge; centre over it when the
-		// signature is wider than the stamp.
-		stampX := sig.X
-		if sig.Width > deptStampWidthPt {
-			stampX = sig.X + (sig.Width-deptStampWidthPt)/2
+	// of Uyo logo in the middle) and layered on top of the HOD signature only
+	// (never on the Exam Officer signature).
+	if len(hodStamps) > 0 {
+		stampCfg, err := departmentStampConfig(ctx)
+		if err != nil {
+			return nil, err
 		}
-		stamps = append(stamps, utils.SignatureStamp{
-			ImageData: stampPNG,
-			Page:      sig.Page,
-			X:         stampX,
-			Y:         sig.Y,
-			Width:     deptStampWidthPt,
-			MaxHeight: deptStampHeightPt,
-		})
+		stampPNG, err := utils.DeptStampPNG(deptStampPxW, deptStampPxH, stampCfg)
+		if err != nil {
+			return nil, fmt.Errorf("could not render department stamp")
+		}
+		for _, sig := range hodStamps {
+			// Share the signature's bottom edge; centre over it when the
+			// signature is wider than the stamp.
+			stampX := sig.X
+			if sig.Width > deptStampWidthPt {
+				stampX = sig.X + (sig.Width-deptStampWidthPt)/2
+			}
+			stamps = append(stamps, utils.SignatureStamp{
+				ImageData: stampPNG,
+				Page:      sig.Page,
+				X:         stampX,
+				Y:         sig.Y,
+				Width:     deptStampWidthPt,
+				MaxHeight: deptStampHeightPt,
+			})
+		}
 	}
 
 	// Student Anti-Fraud Verification Watermark:
@@ -749,7 +772,7 @@ func (server *Server) stampCRFPDFWithPlacements(ctx context.Context, queries *db
 			defaultWmWidthPt  = 44.0
 			defaultWmHeightPt = 50.0
 			bottomMarginPt    = 42.0
-			feintOpacity      = 0.22
+			feintOpacity      = 1.0 // lightness is baked into the PNG alpha so pdfcpu sees consistent opacity=1 across all stamps
 		)
 		wmPlacement, hasCustomWM := placements["watermark"]
 

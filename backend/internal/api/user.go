@@ -17,7 +17,7 @@ import (
 type createUserRequest struct {
 	Email          string  `json:"email" binding:"required,email"`
 	Password       string  `json:"password" binding:"required,min=6,max=72"`
-	Role           string  `json:"role" binding:"required,oneof=hod admin lecturer class_rep student bursar_dept bursar_class"`
+	Role           string  `json:"role" binding:"required,oneof=hod admin lecturer class_rep student bursar_dept bursar_class exam_officer"`
 	FirstName      string  `json:"first_name" binding:"required,min=1,max=255"`
 	LastName       string  `json:"last_name" binding:"required,min=1,max=255"`
 	Phone          *string `json:"phone" binding:"omitempty,max=20"`

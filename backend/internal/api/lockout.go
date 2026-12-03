@@ -27,6 +27,7 @@ var staffRoleNames = map[string]bool{
 	"hod":             true,
 	"delegated_admin": true,
 	"admin":           true,
+	"exam_officer":    true,
 	"class_bursar":    true,
 	"dept_bursar":     true,
 	"bursar_class":    true,

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"net/mail"
 	"net/url"
 	"strings"
@@ -35,10 +36,14 @@ var GrantKeys = []string{"can_manage_results", "can_manage_users", "can_manage_f
 type Pool interface {
 	Begin(context.Context) (pgx.Tx, error)
 }
+type LogoLoader interface {
+	Logo(ctx context.Context, slug string) (string, []byte, error)
+}
 type Service struct {
 	Pool        Pool
 	Sender      email.EmailSender
 	FrontendURL string
+	Logos       LogoLoader
 }
 type Request struct {
 	Email  string          `json:"email"`
@@ -71,7 +76,7 @@ type Authority struct {
 
 func (a Authority) CanInvite() bool { return a.HOD || a.ManageUsers }
 func (a Authority) CanAuthorize(role string) bool {
-	return a.HOD || (role == "lecturer" && a.ManageUsers)
+	return a.HOD || ((role == "lecturer" || role == "exam_officer") && a.ManageUsers)
 }
 func Normalize(r Request) (Request, error) {
 	if strings.ContainsAny(r.Email+r.Name, "\r\n") {
@@ -86,7 +91,7 @@ func Normalize(r Request) (Request, error) {
 	if r.Role == "admin" {
 		r.Role = "delegated_admin"
 	}
-	if r.Role != "hod" && r.Role != "lecturer" && r.Role != "delegated_admin" {
+	if r.Role != "hod" && r.Role != "lecturer" && r.Role != "delegated_admin" && r.Role != "exam_officer" {
 		return r, ErrInvalid
 	}
 	valid := map[string]bool{}
@@ -432,11 +437,53 @@ func (s *Service) deliver(ctx context.Context, t tenant.Tenant, i Invitation, to
 	}
 	fragment := url.Values{"token": {token}, "tenant": {t.Slug}}.Encode()
 	link := origin + "/accept-invitation#" + fragment
-	body := fmt.Sprintf("You have been invited to %s as %s.\n\nAccept your invitation: %s\n\nThis single-use link expires in 72 hours. Opening it does not activate access. If you did not expect this invitation, ignore it.", t.Name, i.Role, link)
+	var inlineImgs []email.InlineImage
+	logoCell := ""
+	if s.Logos != nil && t.Slug != "" {
+		if ct, data, lerr := s.Logos.Logo(ctx, t.Slug); lerr == nil && len(data) > 0 {
+			inlineImgs = []email.InlineImage{{CID: "tenant-logo", ContentType: ct, Data: data}}
+			logoCell = fmt.Sprintf(`<td width="56" style="vertical-align: middle;"><img src="cid:tenant-logo" alt="%s" width="44" height="44" style="display: block; border-radius: 8px; background-color: #1e293b;" /></td>`, html.EscapeString(t.Name))
+		}
+	}
+	body := fmt.Sprintf(`
+<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background-color: #eef2f6; padding: 32px 16px; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+	<tr>
+		<td align="center">
+			<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="max-width: 540px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+				<tr>
+					<td style="background: linear-gradient(135deg, #0066CC 0%%, #003d7a 100%%); padding: 24px 32px;">
+						<table role="presentation" cellpadding="0" cellspacing="0"><tr>%s<td style="vertical-align: middle; color: #ffffff; font-size: 18px; font-weight: 700;">%s</td></tr></table>
+					</td>
+				</tr>
+				<tr>
+					<td style="padding: 32px;">
+						<h1 style="margin: 0 0 12px 0; color: #0f172a; font-size: 18px; font-weight: 700;">Department Access Invitation</h1>
+						<p style="margin: 0 0 20px 0; color: #475569; font-size: 14px; line-height: 1.6;">
+							You have been invited to <strong>%s</strong> as <strong>%s</strong>.
+						</p>
+						<p style="margin: 0 0 24px 0;">
+							<a href="%s" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #0066CC; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 8px;">Accept Invitation</a>
+						</p>
+						<p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.5;">
+							This single-use link expires in 72 hours. If you did not expect this invitation, you can safely ignore this email.
+						</p>
+					</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+</table>`, logoCell, html.EscapeString(t.Name), html.EscapeString(t.Name), html.EscapeString(strings.ReplaceAll(i.Role, "_", " ")), html.EscapeString(link))
 	if s.Sender == nil {
 		err = errors.New("email sender unavailable")
 	} else {
-		err = s.Sender.SendEmailFrom(t.Name, []string{i.Email}, "Your department access invitation", body, false)
+		err = email.SendForDepartment(s.Sender, t.Name, t.ContactEmail, &email.SenderConfig{
+			Host:         t.SMTPHost,
+			Port:         t.SMTPPort,
+			Username:     t.SMTPUsername,
+			Password:     t.SMTPPassword,
+			From:         t.SMTPFrom,
+			InlineImages: inlineImgs,
+		}, []string{i.Email}, "Your department access invitation", body, true)
 	}
 	tx, _, e := s.begin(ctx)
 	if e != nil {
@@ -490,7 +537,13 @@ func (s *Service) notifyApproval(ctx context.Context, t tenant.Tenant, i Invitat
 	rows.Close()
 	_ = tx.Rollback(ctx)
 	for _, e := range recipients {
-		_ = s.Sender.SendEmailFrom(t.Name, []string{e}, "Access invitation awaiting your approval", fmt.Sprintf("An invitation for %s (%s) as %s needs HOD approval. Review the requested role and grants at %s%s/invitations. No access link has been sent to the recipient.", i.Name, i.Email, i.Role, origin, adminPath(t)), false)
+		_ = email.SendForDepartment(s.Sender, t.Name, t.ContactEmail, &email.SenderConfig{
+			Host:     t.SMTPHost,
+			Port:     t.SMTPPort,
+			Username: t.SMTPUsername,
+			Password: t.SMTPPassword,
+			From:     t.SMTPFrom,
+		}, []string{e}, "Access invitation awaiting your approval", fmt.Sprintf("An invitation for %s (%s) as %s needs HOD approval. Review the requested role and grants at %s%s/invitations. No access link has been sent to the recipient.", i.Name, i.Email, i.Role, origin, adminPath(t)), false)
 	}
 }
 func adminPath(t tenant.Tenant) string {

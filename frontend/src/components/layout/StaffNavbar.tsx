@@ -72,7 +72,9 @@ export default function StaffNavbar({ onMenuClick }: StaffNavbarProps) {
       ? 'STAFF'
       : activeRole === 'dept_bursar' || activeRole === 'class_bursar'
         ? 'BURSAR'
-        : activeRole.toUpperCase();
+        : activeRole === 'exam_officer'
+          ? 'EXAM OFFICER'
+          : activeRole.toUpperCase();
 
   const userRoles = user?.roles || [];
   const hasMultipleRoles = userRoles.length > 1;
@@ -206,7 +208,11 @@ export default function StaffNavbar({ onMenuClick }: StaffNavbarProps) {
                       {user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Staff Member'}
                     </h4>
                     <p className="text-[11px] text-blue-100 truncate mt-0.5">
-                      {activeRole === 'lecturer' ? 'Academic Staff / Lecturer' : 'Staff Member'}
+                      {activeRole === 'lecturer'
+                        ? 'Academic Staff / Lecturer'
+                        : activeRole === 'exam_officer'
+                          ? 'Exam Officer'
+                          : 'Staff Member'}
                     </p>
                     {department?.name ? (
                       <p className="text-[10px] text-blue-200 truncate mt-0.5">{department.name}</p>
@@ -217,50 +223,101 @@ export default function StaffNavbar({ onMenuClick }: StaffNavbarProps) {
 
               {/* Staff Menu Links */}
               <div className="px-2 py-2 space-y-0.5 border-b border-surface-100 dark:border-surface-800">
-                <Link
-                  to={tenantPath(urlCode, '/l/dashboard')}
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
-                >
-                  <GraduationCap className="w-4 h-4 text-surface-400" />
-                  <span>Lecturer Dashboard</span>
-                </Link>
+                {activeRole === 'exam_officer' ? (
+                  <>
+                    <Link
+                      to={tenantPath(urlCode, '/eo/dashboard')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <GraduationCap className="w-4 h-4 text-surface-400" />
+                      <span>Exam Officer Dashboard</span>
+                    </Link>
 
-                <Link
-                  to={tenantPath(urlCode, '/l/class-list')}
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
-                >
-                  <Users className="w-4 h-4 text-surface-400" />
-                  <span>Class List</span>
-                </Link>
+                    <Link
+                      to={tenantPath(urlCode, '/eo/crf-signing')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <ClipboardList className="w-4 h-4 text-surface-400" />
+                      <span>Course Form Signature</span>
+                    </Link>
 
-                <Link
-                  to={tenantPath(urlCode, '/l/scores')}
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
-                >
-                  <ClipboardList className="w-4 h-4 text-surface-400" />
-                  <span>Grade Entry</span>
-                </Link>
+                    <Link
+                      to={tenantPath(urlCode, '/eo/courses')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <BookOpen className="w-4 h-4 text-surface-400" />
+                      <span>Courses &amp; Assignments</span>
+                    </Link>
 
-                <Link
-                  to={tenantPath(urlCode, '/l/materials')}
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
-                >
-                  <BookOpen className="w-4 h-4 text-surface-400" />
-                  <span>Course Materials</span>
-                </Link>
+                    <Link
+                      to={tenantPath(urlCode, '/eo/attendance')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <Users className="w-4 h-4 text-surface-400" />
+                      <span>Exam Attendance</span>
+                    </Link>
 
-                <Link
-                  to={tenantPath(urlCode, '/l/profile')}
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
-                >
-                  <User className="w-4 h-4 text-surface-400" />
-                  <span>My Profile</span>
-                </Link>
+                    <Link
+                      to={tenantPath(urlCode, '/eo/profile')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <User className="w-4 h-4 text-surface-400" />
+                      <span>My Profile</span>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to={tenantPath(urlCode, '/l/dashboard')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <GraduationCap className="w-4 h-4 text-surface-400" />
+                      <span>Lecturer Dashboard</span>
+                    </Link>
+
+                    <Link
+                      to={tenantPath(urlCode, '/l/class-list')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <Users className="w-4 h-4 text-surface-400" />
+                      <span>Class List</span>
+                    </Link>
+
+                    <Link
+                      to={tenantPath(urlCode, '/l/scores')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <ClipboardList className="w-4 h-4 text-surface-400" />
+                      <span>Grade Entry</span>
+                    </Link>
+
+                    <Link
+                      to={tenantPath(urlCode, '/l/materials')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <BookOpen className="w-4 h-4 text-surface-400" />
+                      <span>Course Materials</span>
+                    </Link>
+
+                    <Link
+                      to={tenantPath(urlCode, '/l/profile')}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <User className="w-4 h-4 text-surface-400" />
+                      <span>My Profile</span>
+                    </Link>
+                  </>
+                )}
               </div>
 
               {/* Appearance */}

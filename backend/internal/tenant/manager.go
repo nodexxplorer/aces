@@ -376,7 +376,7 @@ func serverlessDialer() func(ctx context.Context, network, addr string) (net.Con
 	}
 }
 
-const tenantSelect = `SELECT id, slug, name, COALESCE(institution, ''), COALESCE(faculty, ''), COALESCE(matric_code, ''), COALESCE(description, ''), COALESCE(logo_type, ''), COALESCE(contact_email, ''), COALESCE(approval_email, ''), COALESCE(accent_color, ''), COALESCE(url_code, ''), is_active FROM tenants`
+const tenantSelect = `SELECT id, slug, name, COALESCE(institution, ''), COALESCE(faculty, ''), COALESCE(matric_code, ''), COALESCE(description, ''), COALESCE(logo_type, ''), COALESCE(contact_email, ''), COALESCE(approval_email, ''), COALESCE(accent_color, ''), COALESCE(url_code, ''), is_active, COALESCE(smtp_host, ''), COALESCE(smtp_port, 0), COALESCE(smtp_username, ''), COALESCE(smtp_password, ''), COALESCE(smtp_from, '') FROM tenants`
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -384,13 +384,58 @@ type rowScanner interface {
 
 func scanTenant(row rowScanner) (Tenant, error) {
 	var t Tenant
-	err := row.Scan(&t.ID, &t.Slug, &t.Name, &t.Institution, &t.Faculty, &t.MatricCode, &t.Description, &t.LogoType, &t.ContactEmail, &t.ApprovalEmail, &t.AccentColor, &t.URLCode, &t.IsActive)
+	err := row.Scan(&t.ID, &t.Slug, &t.Name, &t.Institution, &t.Faculty, &t.MatricCode, &t.Description, &t.LogoType, &t.ContactEmail, &t.ApprovalEmail, &t.AccentColor, &t.URLCode, &t.IsActive, &t.SMTPHost, &t.SMTPPort, &t.SMTPUsername, &t.SMTPPassword, &t.SMTPFrom)
 	if err == nil && t.LogoType == "" && t.MatricCode != "" {
 		if _, ok := readDiskLogo(t.MatricCode); ok {
 			t.LogoType = "image/png"
 		}
 	}
 	return t, err
+}
+
+// EmailSettingsInput updates a department's sender email and optional SMTP settings.
+type EmailSettingsInput struct {
+	ContactEmail *string
+	SMTPHost     *string
+	SMTPPort     *int
+	SMTPUsername *string
+	SMTPPassword *string
+	SMTPFrom     *string
+}
+
+// UpdateEmailSettings updates the department's contact email and optional SMTP overrides
+// and invalidates its cached Tenant entry.
+func (m *Manager) UpdateEmailSettings(ctx context.Context, tenantID uuid.UUID, in EmailSettingsInput) (Tenant, error) {
+	if _, err := m.system.Exec(ctx, `
+		UPDATE tenants SET
+			contact_email = COALESCE(NULLIF(TRIM($2), ''), contact_email),
+			smtp_host = COALESCE(NULLIF(TRIM($3), ''), smtp_host),
+			smtp_port = COALESCE(NULLIF($4, 0), smtp_port),
+			smtp_username = COALESCE(NULLIF(TRIM($5), ''), smtp_username),
+			smtp_password = COALESCE(NULLIF($6, ''), smtp_password),
+			smtp_from = COALESCE(NULLIF(TRIM($7), ''), smtp_from)
+		WHERE id = $1
+	`, tenantID, strPtrVal(in.ContactEmail), strPtrVal(in.SMTPHost), intPtrVal(in.SMTPPort), strPtrVal(in.SMTPUsername), strPtrVal(in.SMTPPassword), strPtrVal(in.SMTPFrom)); err != nil {
+		return Tenant{}, err
+	}
+	m.cacheMu.Lock()
+	delete(m.cache, tenantID)
+	m.cacheMu.Unlock()
+	return m.ByID(ctx, tenantID)
+}
+
+func strPtrVal(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func intPtrVal(i *int) int {
+	if i == nil {
+		return 0
+	}
+	return *i
 }
 
 func readDiskLogo(matricCode string) ([]byte, bool) {

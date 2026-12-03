@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/aces/backend/internal/email"
 	"github.com/aces/backend/internal/notify"
 	"github.com/aces/backend/internal/push"
 	"github.com/aces/backend/internal/tenant"
@@ -141,8 +142,16 @@ func (s *NotificationServiceFull) processOne(ctx context.Context) (bool, error) 
 		if x != nil {
 			return true, s.retryJob(ctx, t, id, lease, attempts)
 		}
-		html := s.buildNotificationEmailHTML(brand, title, body, s.resolveAction(ctx, e.ActionURL), e.ActionLabel, s.frontendURL+"/notifications/unsubscribe/"+token)
-		err = s.emailSender.SendEmailFrom(brand.Name, []string{user.Email}, title, html, true)
+		inlineImgs := s.inlineLogoFor(ctx, brand)
+		html := s.buildNotificationEmailHTML(brand, title, body, s.resolveAction(ctx, e.ActionURL), e.ActionLabel, s.frontendURL+"/notifications/unsubscribe/"+token, len(inlineImgs) > 0)
+		err = email.SendForDepartment(s.emailSender, brand.Name, brand.ContactEmail, &email.SenderConfig{
+			Host:         brand.SMTP.Host,
+			Port:         brand.SMTP.Port,
+			Username:     brand.SMTP.Username,
+			Password:     brand.SMTP.Password,
+			From:         brand.SMTP.From,
+			InlineImages: inlineImgs,
+		}, []string{user.Email}, title, html, true)
 		if m, ok := s.emailSender.(interface{ Mock() bool }); ok && m.Mock() {
 			status = "simulated"
 		}

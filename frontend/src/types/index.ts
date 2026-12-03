@@ -15,6 +15,7 @@ export type UserRole =
   | 'project_coordinator'
   | 'event_coordinator'
   | 'alumni_rep'
+  | 'exam_officer'
   | 'admin';
 export type AccountType = 'staff' | 'student' | 'graduate';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';

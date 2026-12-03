@@ -85,6 +85,11 @@ const CGPASettingsPage = lazy(() => import('./pages/admin/CGPASettingsPage'));
 // const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
 const AISettingsPage = lazy(() => import('./pages/settings/AISettingsPage'));
 const CRFSigningSettingsPage = lazy(() => import('./pages/admin/CRFSigningSettingsPage'));
+const ExamOfficerDashboard = lazy(() => import('./pages/exam-officer/ExamOfficerDashboard'));
+const ExamOfficerCRFSignaturePage = lazy(() => import('./pages/exam-officer/ExamOfficerCRFSignaturePage'));
+const ExamOfficerAttendancePage = lazy(() => import('./pages/exam-officer/ExamOfficerAttendancePage'));
+const ExamOfficerCoursesPage = lazy(() => import('./pages/exam-officer/ExamOfficerCoursesPage'));
+const ExamOfficerProfilePage = lazy(() => import('./pages/exam-officer/ExamOfficerProfilePage'));
 const CourseFormSigningPage = lazy(() => import('./pages/student/CourseFormSigningPage'));
 const StudentDetailPage = lazy(() => import('./pages/admin/StudentDetailPage'));
 const AdminJobModerationPage = lazy(() => import('./pages/admin/AdminJobModerationPage'));
@@ -222,7 +227,7 @@ const PublicOnlyRoute = () => {
     if (justLoggedIn) {
       return <Navigate to="/login/celebration" replace />;
     }
-    return <Navigate to={departmentDashboardPath(user?.tenant?.urlCode)} replace />;
+    return <Navigate to={departmentDashboardPath(user?.tenant?.urlCode, user?.activeRole || user?.role)} replace />;
   }
   return (
     <SuspenseWrapper>
@@ -234,7 +239,7 @@ const PublicOnlyRoute = () => {
 const RoleRoute = ({ roles }: { roles: UserRole[] }) => {
   const activeRole = useAuthStore((s) => s.user?.activeRole ?? 'student');
   const urlCode = useAuthStore((s) => s.user?.tenant?.urlCode);
-  if (!roles.includes(activeRole)) return <Navigate to={departmentDashboardPath(urlCode)} replace />;
+  if (!roles.includes(activeRole)) return <Navigate to={departmentDashboardPath(urlCode, activeRole)} replace />;
   return <Outlet />;
 };
 
@@ -652,6 +657,35 @@ export const router = createBrowserRouter([
                   { path: 'defaulters', element: <DefaultersPage /> },
                   { path: 'history', element: <PaymentHistoryPage /> },
                   { path: 'revenue-forecast', element: <RoleRedirect segment="bu" to="/verify" /> },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: '/:code/eo',
+    element: <RoleGate segment="eo" />,
+    children: [
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              {
+                element: <RoleRoute roles={['exam_officer', 'hod', 'delegated_admin']} />,
+                children: [
+                  { index: true, element: <RoleRedirect segment="eo" to="/dashboard" /> },
+                  { path: 'dashboard', element: <ExamOfficerDashboard /> },
+                  { path: 'crf-signing', element: <ExamOfficerCRFSignaturePage /> },
+                  { path: 'courses', element: <ExamOfficerCoursesPage defaultTab="courses" /> },
+                  { path: 'courses/:id', element: <CourseDetailPage /> },
+                  { path: 'assign-courses', element: <ExamOfficerCoursesPage defaultTab="assign" /> },
+                  { path: 'attendance', element: <ExamOfficerAttendancePage /> },
+                  { path: 'profile', element: <ExamOfficerProfilePage /> },
                 ],
               },
             ],

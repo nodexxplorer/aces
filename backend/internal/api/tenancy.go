@@ -300,3 +300,68 @@ func lecturerDepartment(ctx *gin.Context, sent string) string {
 	}
 	return ""
 }
+
+type tenantEmailSettingsResponse struct {
+	ContactEmail    string `json:"contactEmail"`
+	SMTPFrom        string `json:"smtpFrom"`
+	SMTPHost        string `json:"smtpHost"`
+	SMTPPort        int    `json:"smtpPort"`
+	SMTPUsername    string `json:"smtpUsername"`
+	HasSMTPPassword bool   `json:"hasSmtpPassword"`
+}
+
+type updateTenantEmailSettingsRequest struct {
+	ContactEmail *string `json:"contactEmail"`
+	SMTPFrom     *string `json:"smtpFrom"`
+	SMTPHost     *string `json:"smtpHost"`
+	SMTPPort     *int    `json:"smtpPort"`
+	SMTPUsername *string `json:"smtpUsername"`
+	SMTPPassword *string `json:"smtpPassword"`
+}
+
+func toEmailSettingsResponse(t tenant.Tenant) tenantEmailSettingsResponse {
+	return tenantEmailSettingsResponse{
+		ContactEmail:    t.ContactEmail,
+		SMTPFrom:        t.SMTPFrom,
+		SMTPHost:        t.SMTPHost,
+		SMTPPort:        t.SMTPPort,
+		SMTPUsername:    t.SMTPUsername,
+		HasSMTPPassword: t.SMTPPassword != "",
+	}
+}
+
+func (server *Server) getTenantEmailSettings(ctx *gin.Context) {
+	t, ok := tenant.From(ctx.Request.Context())
+	if !ok {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "unknown department"})
+		return
+	}
+	ctx.JSON(http.StatusOK, toEmailSettingsResponse(t))
+}
+
+func (server *Server) updateTenantEmailSettings(ctx *gin.Context) {
+	t, ok := tenant.From(ctx.Request.Context())
+	if !ok {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "unknown department"})
+		return
+	}
+	var req updateTenantEmailSettingsRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid email settings payload"})
+		return
+	}
+	updated, err := server.tenants.UpdateEmailSettings(ctx.Request.Context(), t.ID, tenant.EmailSettingsInput{
+		ContactEmail: req.ContactEmail,
+		SMTPHost:     req.SMTPHost,
+		SMTPPort:     req.SMTPPort,
+		SMTPUsername: req.SMTPUsername,
+		SMTPPassword: req.SMTPPassword,
+		SMTPFrom:     req.SMTPFrom,
+	})
+	if err != nil {
+		log.Printf("[tenant] update email settings: %v", err)
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "could not update department email settings"})
+		return
+	}
+	ctx.JSON(http.StatusOK, toEmailSettingsResponse(updated))
+}

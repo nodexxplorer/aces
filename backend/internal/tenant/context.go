@@ -57,8 +57,13 @@ type Tenant struct {
 	// URLCode is the department's short name in web addresses: /co is its
 	// sign-in page and /co/admin its admin sign-in page. Empty means it has none
 	// yet (see urlcode.go).
-	URLCode  string
-	IsActive bool
+	URLCode      string
+	IsActive     bool
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUsername string
+	SMTPPassword string
+	SMTPFrom     string
 }
 
 type ctxKey struct{}

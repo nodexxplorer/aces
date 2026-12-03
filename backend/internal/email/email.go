@@ -1,18 +1,41 @@
 package email
 
 import (
+	"bytes"
+	"crypto/rand"
 	"crypto/tls"
+	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"mime"
 	"net"
 	"net/smtp"
+	"strconv"
 	"strings"
 	"time"
 )
 
 // DefaultFromName is the display name for mail that names no department.
 const DefaultFromName = "Admin Pack"
+
+// InlineImage represents an inline MIME attachment referenced by cid:<CID> in HTML emails.
+type InlineImage struct {
+	CID         string
+	ContentType string
+	Data        []byte
+}
+
+// SenderConfig holds optional per-department SMTP and header overrides.
+type SenderConfig struct {
+	Host         string
+	Port         int
+	Username     string
+	Password     string
+	From         string
+	ReplyTo      string
+	InlineImages []InlineImage
+}
 
 // EmailSender defines the interface for sending emails
 type EmailSender interface {
@@ -21,6 +44,31 @@ type EmailSender interface {
 	// SendEmailFrom sends with fromName as the display name, so a department's
 	// mail shows the department's name.
 	SendEmailFrom(fromName string, to []string, subject, body string, isHTML bool) error
+}
+
+// DepartmentEmailSender is optionally implemented by senders that support
+// per-department From, Reply-To, and SMTP credential overrides.
+type DepartmentEmailSender interface {
+	SendEmailWithConfig(fromName string, cfg SenderConfig, to []string, subject, body string, isHTML bool) error
+}
+
+// SendForDepartment sends an email using the department's own sender email and
+// optional SMTP credentials when supported, falling back to SendEmailFrom.
+func SendForDepartment(sender EmailSender, fromName, deptEmail string, override *SenderConfig, to []string, subject, body string, isHTML bool) error {
+	if ds, ok := sender.(DepartmentEmailSender); ok {
+		var cfg SenderConfig
+		if override != nil {
+			cfg = *override
+		}
+		if cfg.From == "" {
+			cfg.From = strings.TrimSpace(deptEmail)
+		}
+		if cfg.ReplyTo == "" {
+			cfg.ReplyTo = strings.TrimSpace(deptEmail)
+		}
+		return ds.SendEmailWithConfig(fromName, cfg, to, subject, body, isHTML)
+	}
+	return sender.SendEmailFrom(fromName, to, subject, body, isHTML)
 }
 
 // SMTPSender implements EmailSender using standard SMTP
@@ -53,42 +101,113 @@ func (s *SMTPSender) SendEmail(to []string, subject, body string, isHTML bool) e
 // SendEmailFrom sends an email to the specified recipients, with fromName as
 // the display name in the From header.
 func (s *SMTPSender) SendEmailFrom(fromName string, to []string, subject, body string, isHTML bool) error {
+	return s.SendEmailWithConfig(fromName, SenderConfig{}, to, subject, body, isHTML)
+}
+
+// SendEmailWithConfig sends an email using any non-empty per-department overrides
+// over the global SMTPSender defaults.
+func (s *SMTPSender) SendEmailWithConfig(fromName string, cfg SenderConfig, to []string, subject, body string, isHTML bool) error {
 	if s.useMock {
 		log.Print("[mock-email] simulated email; no SMTP request")
 		return nil
 	}
 
+	host := s.host
+	if strings.TrimSpace(cfg.Host) != "" {
+		host = strings.TrimSpace(cfg.Host)
+	}
+	port := s.port
+	if cfg.Port > 0 {
+		port = cfg.Port
+	}
+	username := s.username
+	password := s.password
+	if strings.TrimSpace(cfg.Username) != "" {
+		username = strings.TrimSpace(cfg.Username)
+		if cfg.Password != "" {
+			password = cfg.Password
+		}
+	}
+	from := s.from
+	if strings.TrimSpace(cfg.From) != "" {
+		from = strings.TrimSpace(cfg.From)
+	} else if strings.TrimSpace(cfg.Username) != "" && strings.Contains(cfg.Username, "@") {
+		from = strings.TrimSpace(cfg.Username)
+	}
+
 	header := make(map[string]string)
 
-	header["From"] = formatFrom(fromName, s.from)
+	header["From"] = formatFrom(fromName, from)
+	if strings.TrimSpace(cfg.ReplyTo) != "" {
+		header["Reply-To"] = strings.TrimSpace(cfg.ReplyTo)
+	}
 	header["To"] = strings.Join(to, ", ")
 	header["Subject"] = mime.QEncoding.Encode("utf-8", strings.NewReplacer("\r", " ", "\n", " ").Replace(subject))
-	if isHTML {
-		header["MIME-Version"] = "1.0"
-		header["Content-Type"] = "text/html; charset=\"utf-8\""
-	} else {
-		header["Content-Type"] = "text/plain; charset=\"utf-8\""
-	}
 
-	message := ""
-	for k, v := range header {
-		message += fmt.Sprintf("%s: %s\r\n", k, v)
+	var msgBuf bytes.Buffer
+	if isHTML && len(cfg.InlineImages) > 0 {
+		var rnd [12]byte
+		_, _ = rand.Read(rnd[:])
+		boundary := "aces_rel_" + hex.EncodeToString(rnd[:])
+		header["MIME-Version"] = "1.0"
+		header["Content-Type"] = fmt.Sprintf("multipart/related; boundary=\"%s\"", boundary)
+		for k, v := range header {
+			fmt.Fprintf(&msgBuf, "%s: %s\r\n", k, v)
+		}
+		fmt.Fprintf(&msgBuf, "\r\n--%s\r\n", boundary)
+		msgBuf.WriteString("Content-Type: text/html; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 8bit\r\n\r\n")
+		msgBuf.WriteString(body)
+		msgBuf.WriteString("\r\n")
+		for _, img := range cfg.InlineImages {
+			if len(img.Data) == 0 || img.CID == "" {
+				continue
+			}
+			ct := img.ContentType
+			if ct == "" {
+				ct = "image/png"
+			}
+			fmt.Fprintf(&msgBuf, "--%s\r\n", boundary)
+			fmt.Fprintf(&msgBuf, "Content-Type: %s\r\n", ct)
+			msgBuf.WriteString("Content-Transfer-Encoding: base64\r\n")
+			fmt.Fprintf(&msgBuf, "Content-ID: <%s>\r\n", img.CID)
+			msgBuf.WriteString("Content-Disposition: inline\r\n\r\n")
+			encoded := base64.StdEncoding.EncodeToString(img.Data)
+			for i := 0; i < len(encoded); i += 76 {
+				end := i + 76
+				if end > len(encoded) {
+					end = len(encoded)
+				}
+				msgBuf.WriteString(encoded[i:end] + "\r\n")
+			}
+		}
+		fmt.Fprintf(&msgBuf, "--%s--\r\n", boundary)
+	} else {
+		if isHTML {
+			header["MIME-Version"] = "1.0"
+			header["Content-Type"] = "text/html; charset=\"utf-8\""
+		} else {
+			header["Content-Type"] = "text/plain; charset=\"utf-8\""
+		}
+		for k, v := range header {
+			fmt.Fprintf(&msgBuf, "%s: %s\r\n", k, v)
+		}
+		msgBuf.WriteString("\r\n" + body)
 	}
-	message += "\r\n" + body
+	message := msgBuf.String()
 
 	var auth smtp.Auth
-	if s.username != "" {
-		auth = smtp.PlainAuth("", s.username, s.password, s.host)
+	if username != "" {
+		auth = smtp.PlainAuth("", username, password, host)
 	}
-	addr := fmt.Sprintf("%s:%d", s.host, s.port)
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
 
 	// Bound all SMTP operations below the delivery lease. A worker restart
 	// can retry an ambiguous SMTP acceptance; SMTP is at-least-once, not exactly-once.
 	dialer := &net.Dialer{Timeout: 8 * time.Second}
 	var conn net.Conn
 	var err error
-	if s.port == 465 {
-		conn, err = tls.DialWithDialer(dialer, "tcp", addr, &tls.Config{MinVersion: tls.VersionTLS12, ServerName: s.host})
+	if port == 465 {
+		conn, err = tls.DialWithDialer(dialer, "tcp", addr, &tls.Config{MinVersion: tls.VersionTLS12, ServerName: host})
 	} else {
 		conn, err = dialer.Dial("tcp", addr)
 	}
@@ -99,17 +218,17 @@ func (s *SMTPSender) SendEmailFrom(fromName string, to []string, subject, body s
 	if err = conn.SetDeadline(time.Now().Add(15 * time.Second)); err != nil {
 		return err
 	}
-	client, err := smtp.NewClient(conn, s.host)
+	client, err := smtp.NewClient(conn, host)
 	if err != nil {
 		return err
 	}
 	defer client.Close()
-	if s.port != 465 {
+	if port != 465 {
 		if ok, _ := client.Extension("STARTTLS"); ok {
-			if err = client.StartTLS(&tls.Config{MinVersion: tls.VersionTLS12, ServerName: s.host}); err != nil {
+			if err = client.StartTLS(&tls.Config{MinVersion: tls.VersionTLS12, ServerName: host}); err != nil {
 				return err
 			}
-		} else if s.host != "localhost" && s.host != "127.0.0.1" {
+		} else if host != "localhost" && host != "127.0.0.1" {
 			return fmt.Errorf("SMTP server must support TLS")
 		}
 	}
@@ -118,7 +237,7 @@ func (s *SMTPSender) SendEmailFrom(fromName string, to []string, subject, body s
 			return err
 		}
 	}
-	if err = client.Mail(s.from); err != nil {
+	if err = client.Mail(from); err != nil {
 		return err
 	}
 	for _, recipient := range to {

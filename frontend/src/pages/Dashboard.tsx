@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
-import { departmentAdminHome } from '../config/departmentAdminPaths';
+import { departmentAdminHome, departmentDashboardPath } from '../config/departmentAdminPaths';
 import { useRBAC } from '../hooks/useRBAC';
 import { useAuth } from '../hooks/useAuth';
 import StudentDashboardView from './student/StudentDashboard';
@@ -25,6 +25,9 @@ const Dashboard = () => {
   const isStaffAdmin = activeRole === 'hod' || activeRole === 'delegated_admin' || activeRole === 'admin';
   if (isStaffAdmin && user?.tenant?.urlCode) {
     return <Navigate to={departmentAdminHome(user.tenant.urlCode)} replace />;
+  }
+  if (activeRole === 'exam_officer' && user?.tenant?.urlCode) {
+    return <Navigate to={departmentDashboardPath(user.tenant.urlCode, 'exam_officer')} replace />;
   }
   const isRejected = user?.approvalStatus === 'rejected';
 

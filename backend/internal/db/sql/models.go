@@ -2089,6 +2089,7 @@ const (
 	UserRoleProjectCoordinator UserRole = "project_coordinator"
 	UserRoleEventCoordinator   UserRole = "event_coordinator"
 	UserRoleAlumniRep          UserRole = "alumni_rep"
+	UserRoleExamOfficer        UserRole = "exam_officer"
 )
 
 func (e *UserRole) Scan(src interface{}) error {

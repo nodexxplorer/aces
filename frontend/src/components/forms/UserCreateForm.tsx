@@ -33,6 +33,7 @@ const UserCreateForm = ({ onSubmit, isLoading }: UserCreateFormProps) => {
           options={[
             { value: 'student', label: 'Student' },
             { value: 'lecturer', label: 'Lecturer' },
+            { value: 'exam_officer', label: 'Exam Officer' },
             { value: 'class_rep', label: 'Class Rep' },
             { value: 'class_bursar', label: 'Class Bursar' },
             { value: 'dept_bursar', label: 'Dept Bursar' },
