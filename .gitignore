@@ -3,3 +3,10 @@ last
 .claude
 # Dependencies and local tool caches (never commit)
 node_modules/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
