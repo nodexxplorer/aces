@@ -59,11 +59,16 @@ type Tenant struct {
 	// yet (see urlcode.go).
 	URLCode      string
 	IsActive     bool
-	SMTPHost     string
-	SMTPPort     int
-	SMTPUsername string
-	SMTPPassword string
-	SMTPFrom     string
+	SMTPHost               string
+	SMTPPort               int
+	SMTPUsername           string
+	SMTPPassword           string
+	SMTPFrom               string
+	PaystackSubaccountCode string
+	PaystackBankCode       string
+	PaystackBankName       string
+	PaystackAccountNumber  string
+	PaystackAccountName    string
 }
 
 type ctxKey struct{}

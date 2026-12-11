@@ -376,7 +376,7 @@ func serverlessDialer() func(ctx context.Context, network, addr string) (net.Con
 	}
 }
 
-const tenantSelect = `SELECT id, slug, name, COALESCE(institution, ''), COALESCE(faculty, ''), COALESCE(matric_code, ''), COALESCE(description, ''), COALESCE(logo_type, ''), COALESCE(contact_email, ''), COALESCE(approval_email, ''), COALESCE(accent_color, ''), COALESCE(url_code, ''), is_active, COALESCE(smtp_host, ''), COALESCE(smtp_port, 0), COALESCE(smtp_username, ''), COALESCE(smtp_password, ''), COALESCE(smtp_from, '') FROM tenants`
+const tenantSelect = `SELECT id, slug, name, COALESCE(institution, ''), COALESCE(faculty, ''), COALESCE(matric_code, ''), COALESCE(description, ''), COALESCE(logo_type, ''), COALESCE(contact_email, ''), COALESCE(approval_email, ''), COALESCE(accent_color, ''), COALESCE(url_code, ''), is_active, COALESCE(smtp_host, ''), COALESCE(smtp_port, 0), COALESCE(smtp_username, ''), COALESCE(smtp_password, ''), COALESCE(smtp_from, ''), COALESCE(paystack_subaccount_code, ''), COALESCE(paystack_bank_code, ''), COALESCE(paystack_bank_name, ''), COALESCE(paystack_account_number, ''), COALESCE(paystack_account_name, '') FROM tenants`
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -384,13 +384,41 @@ type rowScanner interface {
 
 func scanTenant(row rowScanner) (Tenant, error) {
 	var t Tenant
-	err := row.Scan(&t.ID, &t.Slug, &t.Name, &t.Institution, &t.Faculty, &t.MatricCode, &t.Description, &t.LogoType, &t.ContactEmail, &t.ApprovalEmail, &t.AccentColor, &t.URLCode, &t.IsActive, &t.SMTPHost, &t.SMTPPort, &t.SMTPUsername, &t.SMTPPassword, &t.SMTPFrom)
+	err := row.Scan(&t.ID, &t.Slug, &t.Name, &t.Institution, &t.Faculty, &t.MatricCode, &t.Description, &t.LogoType, &t.ContactEmail, &t.ApprovalEmail, &t.AccentColor, &t.URLCode, &t.IsActive, &t.SMTPHost, &t.SMTPPort, &t.SMTPUsername, &t.SMTPPassword, &t.SMTPFrom, &t.PaystackSubaccountCode, &t.PaystackBankCode, &t.PaystackBankName, &t.PaystackAccountNumber, &t.PaystackAccountName)
 	if err == nil && t.LogoType == "" && t.MatricCode != "" {
 		if _, ok := readDiskLogo(t.MatricCode); ok {
 			t.LogoType = "image/png"
 		}
 	}
 	return t, err
+}
+
+// SubaccountInput stores a department's Paystack subaccount details.
+type SubaccountInput struct {
+	SubaccountCode string
+	BankCode       string
+	BankName       string
+	AccountNumber  string
+	AccountName    string
+}
+
+// UpdateSubaccount persists Paystack subaccount details on the tenant and clears cache.
+func (m *Manager) UpdateSubaccount(ctx context.Context, tenantID uuid.UUID, in SubaccountInput) (Tenant, error) {
+	if _, err := m.system.Exec(ctx, `
+		UPDATE tenants SET
+			paystack_subaccount_code = $2,
+			paystack_bank_code = $3,
+			paystack_bank_name = $4,
+			paystack_account_number = $5,
+			paystack_account_name = $6
+		WHERE id = $1
+	`, tenantID, in.SubaccountCode, in.BankCode, in.BankName, in.AccountNumber, in.AccountName); err != nil {
+		return Tenant{}, err
+	}
+	m.cacheMu.Lock()
+	delete(m.cache, tenantID)
+	m.cacheMu.Unlock()
+	return m.ByID(ctx, tenantID)
 }
 
 // EmailSettingsInput updates a department's sender email and optional SMTP settings.

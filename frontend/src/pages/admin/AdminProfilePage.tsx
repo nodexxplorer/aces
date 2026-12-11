@@ -7,6 +7,7 @@ import { useDarkMode } from '../../hooks/useDarkMode';
 import { useCurrentDepartment } from '../../components/branding/department';
 import { DepartmentLogo } from '../../components/branding/DepartmentBrand';
 import DepartmentEmailSettingsCard from '../../components/admin/DepartmentEmailSettingsCard';
+import PaystackSubaccountCard from '../../components/admin/PaystackSubaccountCard';
 import { getMediaUrl } from '../../api/client';
 import { updateBasicInfo, uploadProfilePhoto, getAllAuditLogs, type AuditLog } from '../../api/profile-edit';
 import { getCGPAConfig, updateCGPAConfig } from '../../api/cgpa';
@@ -2194,6 +2195,7 @@ export const AdminProfilePage: React.FC = () => {
             </div>
 
             {role === 'hod' && <DepartmentEmailSettingsCard />}
+            {role === 'hod' && <PaystackSubaccountCard />}
 
             {/* Degree classification */}
             <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800/90 bg-white dark:bg-[#131722] p-6 shadow-sm">

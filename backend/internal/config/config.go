@@ -49,8 +49,9 @@ type Config struct {
 	JWTAccessDuration  time.Duration
 	JWTRefreshDuration time.Duration
 	AllowedOrigins     []string
-	PaystackSecretKey  string
-	PaystackPublicKey  string
+	PaystackSecretKey         string
+	PaystackPublicKey         string
+	PaystackFeeSubaccountCode string
 	StorageLocalPath   string
 	UploadLinkTTL      time.Duration // how long a signed /uploads link stays valid
 	RedisAddress       string
@@ -127,8 +128,9 @@ func Load() *Config {
 		JWTAccessDuration:  getDuration("JWT_ACCESS_MINUTES", 60),
 		JWTRefreshDuration: getDuration("JWT_REFRESH_DAYS", 7*24*60),
 		AllowedOrigins:     getSlice("ALLOWED_ORIGINS", []string{"http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5175", "https://aces-ivory.vercel.app"}), // comma-separated list in env; restrict to your domain(s) in production
-		PaystackSecretKey:  getEnv("PAYSTACK_SECRET_KEY", ""),
-		PaystackPublicKey:  getEnv("PAYSTACK_PUBLIC_KEY", ""),
+		PaystackSecretKey:         getEnv("PAYSTACK_SECRET_KEY", ""),
+		PaystackPublicKey:         getEnv("PAYSTACK_PUBLIC_KEY", ""),
+		PaystackFeeSubaccountCode: getEnv("PAYSTACK_FEE_SUBACCOUNT_CODE", ""),
 		StorageLocalPath:   getEnv("STORAGE_LOCAL_PATH", "./uploads"),
 		UploadLinkTTL:      getDuration("UPLOAD_LINK_MINUTES", 24*60),
 		RedisAddress:       getEnv("REDIS_ADDRESS", "localhost:6379"),

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/aces/backend/internal/auth"
@@ -1096,6 +1097,25 @@ func (server *Server) initializeCheckout(ctx *gin.Context) {
 		},
 	}
 
+	// Route the fee portion (₦200 signing fee, ₦200×count backlog fee, or ₦300 due processing fee)
+	// to the configured fee subaccount while keeping the department's share in the main account.
+	feeAmount := decimal.Zero
+	if paymentRecord.ItemName == "Course Form Signing Fee" {
+		feeAmount = paymentRecord.Amount
+	} else if strings.HasPrefix(paymentRecord.ItemName, "Course Form Signing — Backlog") {
+		if q, ok := server.store.(interface{ GetDB() db.DBTX }); ok {
+			var count int32
+			if err := q.GetDB().QueryRow(ctx, `SELECT requested_count FROM crf_backlog_requests WHERE payment_id = $1`, paymentRecord.ID).Scan(&count); err == nil && count > 0 {
+				feeAmount = crfSigningFee.Mul(decimal.NewFromInt32(count))
+			}
+		}
+	} else if paymentRecord.DueID.Valid {
+		if due, err := server.store.GetDue(ctx, paymentRecord.DueID.Bytes); err == nil && paymentRecord.Amount.GreaterThan(due.Amount) {
+			feeAmount = paymentRecord.Amount.Sub(due.Amount)
+		}
+	}
+	server.applyFeeSubaccountSplit(ctx, &paystackReq, paymentRecord.Amount, feeAmount)
+
 	resp, err := paystackClient.InitializePayment(paystackReq)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
@@ -1194,7 +1214,7 @@ func (server *Server) checkoutCart(ctx *gin.Context) {
 		return
 	}
 
-	resp, err := paystackClient.InitializePayment(payment.InitPaymentRequest{
+	cartReq := payment.InitPaymentRequest{
 		Email:       claims.Email,
 		Amount:      totalAmount.Mul(decimal.NewFromInt(100)).IntPart(),
 		Reference:   reference,
@@ -1203,7 +1223,10 @@ func (server *Server) checkoutCart(ctx *gin.Context) {
 			"batch_id":   batchID.String(),
 			"student_id": studentID.String(),
 		},
-	})
+	}
+	server.applyFeeSubaccountSplit(ctx, &cartReq, totalAmount, totalCharge)
+
+	resp, err := paystackClient.InitializePayment(cartReq)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "unable to initialize payment gateway"})
 		return
