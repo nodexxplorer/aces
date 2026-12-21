@@ -12,8 +12,8 @@ import (
 )
 
 // BrownWatermarkColor is the delicate feint warm brown ink used for the watermark QR code and text.
-// Designed to be very light and blend gracefully with the course form.
-var BrownWatermarkColor = color.RGBA{R: 110, G: 65, B: 30, A: 120}
+// Its alpha is baked directly into the PNG so pdfcpu can stamp at opacity:1.0 alongside opaque signatures.
+var BrownWatermarkColor = color.RGBA{R: 110, G: 65, B: 30, A: 48}
 
 // GenerateCRFStudentWatermarkPNG renders a feint, transparent-backed QR code badge
 // containing the student's name, matric number, and verification metadata.
@@ -55,14 +55,14 @@ func GenerateCRFStudentWatermarkPNG(studentName, matricNumber, submissionID stri
 
 	// Draw rounded card border only (no opaque white fill, purely transparent interior)
 	dc.DrawRoundedRectangle(1.5, 1.5, cardW-3, cardH-3, 8)
-	dc.SetColor(color.RGBA{R: 110, G: 65, B: 30, A: 60}) // Very soft subtle border
+	dc.SetColor(color.RGBA{R: 110, G: 65, B: 30, A: 28}) // Very soft subtle border
 	dc.SetLineWidth(1.0)
 	dc.Stroke()
 
 	// Header: "ACES VERIFIED"
 	_ = dc.LoadFontFace(FontBoldPath, 7.5)
 	dc.SetColor(BrownWatermarkColor)
-	dc.DrawStringAnchored("ACES VERIFIED", cardW/2, 13, 0.5, 0.5)
+	dc.DrawStringAnchored("ADMIN PACK VERIFIED", cardW/2, 13, 0.5, 0.5)
 
 	// Draw QR Code centered
 	qrX := (cardW - qrPx) / 2
@@ -86,7 +86,7 @@ func GenerateCRFStudentWatermarkPNG(studentName, matricNumber, submissionID stri
 
 	// Sub-label: "AUTHENTIC CRF"
 	_ = dc.LoadFontFace(FontRegularPath, 6.0)
-	dc.SetColor(color.RGBA{R: 110, G: 65, B: 30, A: 100})
+	dc.SetColor(color.RGBA{R: 110, G: 65, B: 30, A: 42})
 	dc.DrawStringAnchored("AUTHENTIC CRF", cardW/2, 158, 0.5, 0.5)
 
 	var buf bytes.Buffer

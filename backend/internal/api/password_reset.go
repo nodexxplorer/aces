@@ -11,6 +11,7 @@ import (
 	"time"
 
 	db "github.com/aces/backend/internal/db/sql"
+	"github.com/aces/backend/internal/email"
 	"github.com/aces/backend/internal/tenant"
 	"github.com/aces/backend/internal/util"
 	"github.com/gin-gonic/gin"
@@ -23,7 +24,15 @@ import (
 // buildNotificationEmailHTML (no CTA button, no unsubscribe footer): this is
 // a security-critical transactional message sent before the user has a
 // session or any notification preferences to speak of, not a notification.
-func passwordResetOTPEmailHTML(brand tenant.Brand, otp string) string {
+func passwordResetOTPEmailHTML(brand tenant.Brand, otp string, logoURLs ...string) string {
+	logoURL := ""
+	if len(logoURLs) > 0 {
+		logoURL = logoURLs[0]
+	}
+	logoCell := ""
+	if logoURL != "" {
+		logoCell = fmt.Sprintf(`<img src="%s" alt="%s" width="44" height="44" style="display: block; margin: 0 auto 10px auto; border-radius: 8px; background-color: #1e293b;" />`, html.EscapeString(logoURL), html.EscapeString(brand.Name))
+	}
 	body := fmt.Sprintf(`
 <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background-color: #eef2f6; padding: 32px 16px; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
 	<tr>
@@ -31,6 +40,7 @@ func passwordResetOTPEmailHTML(brand tenant.Brand, otp string) string {
 			<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="max-width: 480px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
 				<tr>
 					<td style="background: linear-gradient(135deg, #0066CC 0%%, #003d7a 100%%); padding: 28px 40px;" align="center">
+						%s
 						<div style="color: #ffffff; font-size: 18px; font-weight: 700; letter-spacing: 0.3px;">Admin Pack</div>
 					</td>
 				</tr>
@@ -51,7 +61,7 @@ func passwordResetOTPEmailHTML(brand tenant.Brand, otp string) string {
 			</table>
 		</td>
 	</tr>
-</table>`, otp)
+</table>`, logoCell, otp)
 	return strings.Replace(body, ">Admin Pack</div>", ">"+html.EscapeString(brand.Name)+"</div>", 1)
 }
 
@@ -159,9 +169,24 @@ func (server *Server) requestPasswordReset(ctx *gin.Context) {
 	// as it's always been for that channel.
 	if channel == db.ResetChannelEmail && server.emailSender != nil {
 		brand := tenant.BrandFrom(ctx.Request.Context())
+		var inlineImgs []email.InlineImage
+		logoURL := tenant.LogoURL(server.config.APIPublicURL, brand)
+		if brand.HasLogo && brand.Slug != "" && server.tenants != nil {
+			if ct, data, err := server.tenants.Logo(ctx.Request.Context(), brand.Slug); err == nil && len(data) > 0 {
+				inlineImgs = []email.InlineImage{{CID: "tenant-logo", ContentType: ct, Data: data}}
+				logoURL = "cid:tenant-logo"
+			}
+		}
 		go func(to, otpCode string) {
-			body := passwordResetOTPEmailHTML(brand, otpCode)
-			if err := server.emailSender.SendEmailFrom(brand.Name, []string{to}, "Your "+brand.Name+" password reset code", body, true); err != nil {
+			body := passwordResetOTPEmailHTML(brand, otpCode, logoURL)
+			if err := email.SendForDepartment(server.emailSender, brand.Name, brand.ContactEmail, &email.SenderConfig{
+				Host:         brand.SMTP.Host,
+				Port:         brand.SMTP.Port,
+				Username:     brand.SMTP.Username,
+				Password:     brand.SMTP.Password,
+				From:         brand.SMTP.From,
+				InlineImages: inlineImgs,
+			}, []string{to}, "Your "+brand.Name+" password reset code", body, true); err != nil {
 				log.Printf("[password-reset] failed to send OTP email to %s: %v", to, err)
 			}
 		}(user.Email, otp)

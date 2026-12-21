@@ -131,7 +131,7 @@ export const CAPABILITIES: Capability[] = [
     key: 'manage_course_forms',
     label: 'Set up course form signing',
     group: 'Academics',
-    roles: ADMIN_ROLES,
+    roles: [...ADMIN_ROLES, 'exam_officer'],
     grant: 'can_manage_course_forms',
   },
   {

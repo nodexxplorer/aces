@@ -13,7 +13,7 @@ import (
 )
 
 func (server *Server) invitationService() *invitation.Service {
-	return &invitation.Service{Pool: server.dbPool, Sender: server.emailSender, FrontendURL: server.config.FrontendPublicURL}
+	return &invitation.Service{Pool: server.dbPool, Sender: server.emailSender, FrontendURL: server.config.FrontendPublicURL, Logos: server.tenants}
 }
 func invitationError(ctx *gin.Context, err error) {
 	status := http.StatusInternalServerError

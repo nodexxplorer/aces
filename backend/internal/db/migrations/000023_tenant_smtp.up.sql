@@ -1,0 +1,6 @@
+ALTER TABLE tenants
+    ADD COLUMN IF NOT EXISTS smtp_host TEXT,
+    ADD COLUMN IF NOT EXISTS smtp_port INTEGER,
+    ADD COLUMN IF NOT EXISTS smtp_username TEXT,
+    ADD COLUMN IF NOT EXISTS smtp_password TEXT,
+    ADD COLUMN IF NOT EXISTS smtp_from TEXT;

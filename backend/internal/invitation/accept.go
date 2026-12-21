@@ -184,7 +184,7 @@ func (s *Service) Accept(ctx context.Context, actor *uuid.UUID, r AcceptRequest)
 			return uuid.Nil, err
 		}
 	}
-	if i.Role == "lecturer" {
+	if i.Role == "lecturer" || i.Role == "exam_officer" {
 		_, err = tx.Exec(ctx, `INSERT INTO staff(tenant_id,user_id,staff_id,department) VALUES($1,$2,$3,$4) ON CONFLICT(tenant_id,user_id) DO NOTHING`, t.ID, userID, "INV-"+userID.String(), t.Name)
 		if err != nil {
 			return uuid.Nil, err

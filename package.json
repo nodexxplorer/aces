@@ -1,0 +1,25 @@
+{
+  "name": "aces-here",
+  "version": "1.0.0",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nodexxplorer/aces.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/nodexxplorer/aces/issues"
+  },
+  "homepage": "https://github.com/nodexxplorer/aces#readme",
+  "description": "",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12"
+  }
+}

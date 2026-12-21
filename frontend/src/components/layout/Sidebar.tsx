@@ -20,6 +20,7 @@ import {
   User,
   BookMarked,
   Users,
+  UserCheck,
   ShieldAlert,
   Settings,
   TrendingUp,
@@ -450,6 +451,38 @@ const bursarSections: NavSection[] = [
   },
 ];
 
+const examOfficerSections: NavSection[] = [
+  {
+    title: 'OVERVIEW',
+    icon: LayoutDashboard,
+    key: 'eo_overview',
+    roles: ['exam_officer'],
+    items: [
+      { label: 'Dashboard', path: '/eo/dashboard', icon: LayoutDashboard },
+      { label: 'Connect', path: '/connect', icon: Users },
+    ],
+  },
+  {
+    title: 'COURSE FORMS & COURSES',
+    icon: FileSignature,
+    key: 'eo_crf',
+    roles: ['exam_officer'],
+    items: [
+      { label: 'Course Forms', path: '/eo/crf-signing', icon: FileSignature },
+      { label: 'Courses', path: '/eo/courses', icon: BookOpen },
+      { label: 'Assign Courses', path: '/eo/assign-courses', icon: UserCheck },
+      { label: 'Attendance', path: '/eo/attendance', icon: Check },
+    ],
+  },
+  {
+    title: 'ACCOUNT',
+    icon: User,
+    key: 'eo_account',
+    roles: ['exam_officer'],
+    items: [{ label: 'Profile', path: '/eo/profile', icon: User }],
+  },
+];
+
 const Sidebar = ({ collapsed, onToggleCollapse, mobileOpen, onMobileClose }: SidebarProps) => {
   const [isHovered, setIsHovered] = useState(false);
   const isExpanded = !collapsed || isHovered;
@@ -469,6 +502,7 @@ const Sidebar = ({ collapsed, onToggleCollapse, mobileOpen, onMobileClose }: Sid
     ...classRepSections.map((s) => s.key),
     ...bursarSections.map((s) => s.key),
     ...lecturerSections.map((s) => s.key),
+    ...examOfficerSections.map((s) => s.key),
   ]);
 
   const isPendingApproval =
@@ -501,7 +535,9 @@ const Sidebar = ({ collapsed, onToggleCollapse, mobileOpen, onMobileClose }: Sid
         ? bursarSections
         : activeRole === 'lecturer'
           ? lecturerSections
-          : null;
+          : activeRole === 'exam_officer'
+            ? examOfficerSections
+            : null;
   const desktopSections = isStudentLike
     ? studentSections
     : isAdminLike
@@ -872,13 +908,15 @@ const Sidebar = ({ collapsed, onToggleCollapse, mobileOpen, onMobileClose }: Sid
                         ? 'HOD'
                         : activeRole === 'delegated_admin' || activeRole === 'admin'
                           ? 'Admin'
-                          : activeRole === 'lecturer'
-                            ? 'Staff'
-                            : activeRole === 'class_rep'
-                              ? 'Class rep'
-                              : isBursar
-                                ? 'Bursar'
-                                : 'Student'}
+                          : activeRole === 'exam_officer'
+                            ? 'Exam Officer'
+                            : activeRole === 'lecturer'
+                              ? 'Staff'
+                              : activeRole === 'class_rep'
+                                ? 'Class rep'
+                                : isBursar
+                                  ? 'Bursar'
+                                  : 'Student'}
                     </span>
                   </div>
                   <span className="text-[10px] text-[var(--text-muted)] block truncate mt-0.5">
@@ -886,13 +924,15 @@ const Sidebar = ({ collapsed, onToggleCollapse, mobileOpen, onMobileClose }: Sid
                       ? 'Head of Department'
                       : activeRole === 'delegated_admin' || activeRole === 'admin'
                         ? 'Administrator'
-                        : activeRole === 'lecturer'
-                          ? 'Lecturer'
-                          : activeRole === 'class_rep'
-                            ? 'Class representative'
-                            : isBursar
-                              ? 'Bursar'
-                              : user?.matricNumber || 'Student'}
+                        : activeRole === 'exam_officer'
+                          ? 'Exam Officer'
+                          : activeRole === 'lecturer'
+                            ? 'Lecturer'
+                            : activeRole === 'class_rep'
+                              ? 'Class representative'
+                              : isBursar
+                                ? 'Bursar'
+                                : user?.matricNumber || 'Student'}
                   </span>
                 </div>
               </div>

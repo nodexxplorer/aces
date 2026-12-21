@@ -43,6 +43,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   project_coordinator: 'Project Coordinator',
   event_coordinator: 'Event Coordinator',
   alumni_rep: 'Alumni Representative',
+  exam_officer: 'Exam Officer',
   admin: 'Admin',
 };
 
@@ -58,6 +59,7 @@ export const ROLE_COLORS: Record<UserRole, string> = {
   project_coordinator: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
   event_coordinator: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/30 dark:text-fuchsia-300',
   alumni_rep: 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300',
+  exam_officer: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300',
   admin: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
 };
 

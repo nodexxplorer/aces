@@ -116,7 +116,7 @@ export default function CourseFormSigningPage() {
         activeSemesterId: '',
         selectedHistoryId: null,
       };
-      Promise.all([
+      await Promise.all([
         getMyCRFSubmission().catch(() => null),
         listCRFSignatureAssets().catch(() => []),
         getCRFBacklogPrice().catch(() => null),
@@ -491,15 +491,31 @@ export default function CourseFormSigningPage() {
   // Sign another course form: the backlog card (upload a form from an earlier semester, or pay for slots).
   const backlogCardNode = (
     <div className="rounded-2xl border border-slate-200 dark:border-[#222530] bg-white dark:bg-[#161820] p-6 shadow-sm space-y-5">
-      <div className="flex items-start gap-3.5">
-        <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-[#1d68ec] flex items-center justify-center shrink-0">
-          <Clock className="w-5 h-5" />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-[#1d68ec] flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-bold text-[var(--text)]">Sign an old course form</h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              For unsigned forms from previous semesters. Pay first, then upload.
+            </p>
+          </div>
         </div>
-        <div className="min-w-0">
-          <h3 className="text-sm sm:text-base font-bold text-[var(--text)]">Sign an old course form</h3>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            For unsigned forms from previous semesters. Pay first, then upload.
-          </p>
+
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#13151b] border border-slate-200 dark:border-[#262833] text-[11px] font-semibold text-slate-700 dark:text-slate-300 self-start sm:self-center">
+          <span>
+            Slots bought: <strong className="text-slate-900 dark:text-white">{backlog?.requested_count ?? 0}</strong>
+          </span>
+          <span className="text-slate-400">·</span>
+          <span>
+            Used: <strong className="text-slate-900 dark:text-white">{backlog?.forms_submitted ?? 0}</strong>
+          </span>
+          <span className="text-slate-400">·</span>
+          <span>
+            Available: <strong className="text-emerald-600 dark:text-emerald-400">{remainingSlots}</strong>
+          </span>
         </div>
       </div>
 
@@ -793,6 +809,8 @@ export default function CourseFormSigningPage() {
             <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
               <a
                 href={getCRFDownloadUrl(submission.id)}
+                target="_blank"
+                rel="noopener noreferrer"
                 download="Course_Form_Signed.pdf"
                 className="px-5 py-2.5 rounded-xl bg-[#1d68ec] hover:bg-[#1554c2] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition-all active:scale-95"
               >
@@ -944,10 +962,11 @@ export default function CourseFormSigningPage() {
                               </button>
                               <a
                                 href={getCRFDownloadUrl(item.id)}
-                                download="Course_Form_Signed.pdf"
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
                                 className="p-2 rounded-xl border border-slate-200 dark:border-[#2b2e3c] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-slate-100 dark:hover:bg-[#1f222d] transition-colors"
-                                title="Download signed PDF"
+                                title="Open signed PDF in new tab"
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </a>
@@ -1682,7 +1701,7 @@ export default function CourseFormSigningPage() {
                 className="w-full py-3 rounded-xl bg-[#1d68ec] hover:bg-[#1554c2] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-40 active:scale-[0.99]"
               >
                 {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                <span>Upload and continue to signing &gt;</span>
+                <span>Upload and continue to signing </span>
               </button>
             </div>
 

@@ -155,9 +155,10 @@ func (server *Server) getRefreshTokenFromRequest(ctx *gin.Context) string {
 }
 
 var mobileBlockedRoles = map[string]bool{
-	"lecturer": true,
-	"hod":      true,
-	"admin":    true,
+	"lecturer":     true,
+	"hod":          true,
+	"admin":        true,
+	"exam_officer": true,
 }
 
 func isMobileClient(ctx *gin.Context) bool {

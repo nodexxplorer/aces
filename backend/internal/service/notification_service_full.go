@@ -80,8 +80,30 @@ func (s *NotificationServiceFull) brandFor(ctx context.Context, tenantID uuid.UU
 	return tenant.BrandOf(t)
 }
 
-func (s *NotificationServiceFull) buildNotificationEmailHTML(brand tenant.Brand, title, message, actionURL, actionLabel, unsubscribeURL string) string {
+type tenantLogoLoader interface {
+	Logo(ctx context.Context, slug string) (string, []byte, error)
+}
+
+func (s *NotificationServiceFull) inlineLogoFor(ctx context.Context, brand tenant.Brand) []email.InlineImage {
+	if !brand.HasLogo || brand.Slug == "" || s.tenants == nil {
+		return nil
+	}
+	loader, ok := s.tenants.(tenantLogoLoader)
+	if !ok {
+		return nil
+	}
+	ct, data, err := loader.Logo(ctx, brand.Slug)
+	if err != nil || len(data) == 0 {
+		return nil
+	}
+	return []email.InlineImage{{CID: "tenant-logo", ContentType: ct, Data: data}}
+}
+
+func (s *NotificationServiceFull) buildNotificationEmailHTML(brand tenant.Brand, title, message, actionURL, actionLabel, unsubscribeURL string, hasInlineLogo ...bool) string {
 	logoURL := tenant.LogoURL(s.apiURL, brand)
+	if len(hasInlineLogo) > 0 && hasInlineLogo[0] {
+		logoURL = "cid:tenant-logo"
+	}
 
 	resolvedActionURL := actionURL
 	if resolvedActionURL != "" && strings.HasPrefix(resolvedActionURL, "/") {

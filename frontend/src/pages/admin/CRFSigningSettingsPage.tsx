@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useNotification } from '../../hooks/useNotification';
+import { useRBAC } from '../../hooks/useRBAC';
 import { getErrorMessage } from '../../utils/errors';
 import {
   listCRFSignatureAssets,
@@ -48,6 +49,8 @@ export default function CRFSigningSettingsPage() {
   const activeTab: TabKey = tabParam === 'history' ? 'history' : tabParam === 'queue' ? 'queue' : 'setup';
 
   const { success, error: notifyError } = useNotification();
+  const { activeRole } = useRBAC();
+  const isExamOfficerOnly = activeRole === 'exam_officer';
   // Backlog price state (real data from API)
   const [, setBacklogFee] = useState<number | null>(null);
   // The fee is only shown and saved once the server has returned it.
@@ -724,29 +727,37 @@ export default function CRFSigningSettingsPage() {
 
                 {/* Actions */}
                 <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-                  <button
-                    type="button"
-                    onClick={() => triggerFileSelect('hod')}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-all"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{hodAsset ? 'Replace' : 'Upload'}</span>
-                  </button>
+                  {isExamOfficerOnly ? (
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                      Managed by Head of Department
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => triggerFileSelect('hod')}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-all"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{hodAsset ? 'Replace' : 'Upload'}</span>
+                      </button>
 
-                  {hodAsset && (
-                    <button
-                      type="button"
-                      disabled={deletingKind === 'hod'}
-                      onClick={() => handleRemoveSignature('hod')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700/80 hover:bg-rose-500/10 hover:border-rose-500/40 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-rose-400 transition-colors"
-                    >
-                      {deletingKind === 'hod' ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
+                      {hodAsset && (
+                        <button
+                          type="button"
+                          disabled={deletingKind === 'hod'}
+                          onClick={() => handleRemoveSignature('hod')}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700/80 hover:bg-rose-500/10 hover:border-rose-500/40 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-rose-400 transition-colors"
+                        >
+                          {deletingKind === 'hod' ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>Remove</span>
+                        </button>
                       )}
-                      <span>Remove</span>
-                    </button>
+                    </>
                   )}
                 </div>
               </div>

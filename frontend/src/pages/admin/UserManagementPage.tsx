@@ -879,6 +879,7 @@ export default function UserManagementPage() {
                 <option value="all">All roles</option>
                 <option value="student">Student</option>
                 <option value="lecturer">Lecturer</option>
+                <option value="exam_officer">Exam officer</option>
                 <option value="hod">HOD</option>
                 <option value="admin">Admin</option>
                 <option value="delegated_admin">Delegated admin</option>
@@ -976,6 +977,20 @@ export default function UserManagementPage() {
                                 return (
                                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-indigo-500/30 text-indigo-400 bg-indigo-500/10">
                                     Lecturer
+                                  </span>
+                                );
+                              }
+                              if (r === 'exam_officer') {
+                                return (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-rose-500/30 text-rose-400 bg-rose-500/10">
+                                    Exam Officer
+                                  </span>
+                                );
+                              }
+                              if (r === 'class_bursar' || r === 'dept_bursar') {
+                                return (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-orange-500/30 text-orange-400 bg-orange-500/10">
+                                    {r === 'dept_bursar' ? 'Dept Bursar' : 'Class Bursar'}
                                   </span>
                                 );
                               }
@@ -1698,6 +1713,7 @@ export default function UserManagementPage() {
                 >
                   <option value="student">Student</option>
                   <option value="lecturer">Lecturer</option>
+                  <option value="exam_officer">Exam officer</option>
                   <option value="hod">HOD</option>
                   <option value="admin">Admin</option>
                   <option value="delegated_admin">Delegated admin</option>
@@ -1845,6 +1861,7 @@ export default function UserManagementPage() {
                       >
                         <option value="student">Student</option>
                         <option value="lecturer">Lecturer</option>
+                        <option value="exam_officer">Exam officer</option>
                         <option value="hod">HOD</option>
                         <option value="admin">Admin</option>
                         <option value="delegated_admin">Delegated admin</option>

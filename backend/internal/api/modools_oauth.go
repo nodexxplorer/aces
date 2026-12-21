@@ -466,7 +466,7 @@ func (server *Server) modoolsCallback(ctx *gin.Context) {
 func hasStaffRole(roleNames []string) bool {
 	for _, r := range roleNames {
 		switch r {
-		case "lecturer", "hod", "admin", "bursar_dept", "bursar_class",
+		case "lecturer", "hod", "admin", "exam_officer", "bursar_dept", "bursar_class",
 			"project_coordinator", "event_coordinator", "alumni_rep":
 			return true
 		}

@@ -234,6 +234,7 @@ func (s *RoleService) ListAllSystemRoles(ctx context.Context) ([]SystemRoleInfo,
 	roles := []SystemRoleInfo{
 		{Name: "hod", Description: "Head of Department", IsActive: true},
 		{Name: "delegated_admin", Description: "Delegated Administrator", IsActive: true},
+		{Name: "exam_officer", Description: "Exam Officer", IsActive: true},
 		{Name: "lecturer", Description: "Lecturer", IsActive: true},
 		{Name: "class_rep", Description: "Class Representative", IsActive: true},
 		{Name: "student", Description: "Student", IsActive: true},

@@ -94,7 +94,7 @@ func teacher(ctx context.Context, tx pgx.Tx, t, actor, course, semester uuid.UUI
 }
 func staff(ctx context.Context, tx pgx.Tx, t, actor uuid.UUID) (bool, error) {
 	var yes bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users u WHERE u.tenant_id=$1 AND u.id=$2 AND (u.role='hod' OR EXISTS(SELECT 1 FROM user_role_assignments r WHERE r.tenant_id=$1 AND r.user_id=$2 AND r.role='hod' AND r.is_active) OR ((u.role='admin' OR EXISTS(SELECT 1 FROM user_role_assignments ar WHERE ar.tenant_id=$1 AND ar.user_id=$2 AND ar.role='admin' AND ar.is_active)) AND EXISTS(SELECT 1 FROM admin_permissions p WHERE p.tenant_id=$1 AND p.user_id=$2 AND p.is_active AND (p.expires_at IS NULL OR p.expires_at>now()) AND p.can_manage_courses))))`, t, actor).Scan(&yes)
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users u WHERE u.tenant_id=$1 AND u.id=$2 AND (u.role IN ('hod','exam_officer') OR EXISTS(SELECT 1 FROM user_role_assignments r WHERE r.tenant_id=$1 AND r.user_id=$2 AND r.role IN ('hod','exam_officer') AND r.is_active) OR ((u.role='admin' OR EXISTS(SELECT 1 FROM user_role_assignments ar WHERE ar.tenant_id=$1 AND ar.user_id=$2 AND ar.role='admin' AND ar.is_active)) AND EXISTS(SELECT 1 FROM admin_permissions p WHERE p.tenant_id=$1 AND p.user_id=$2 AND p.is_active AND (p.expires_at IS NULL OR p.expires_at>now()) AND p.can_manage_courses))))`, t, actor).Scan(&yes)
 	return yes, err
 }
 

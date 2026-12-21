@@ -9,7 +9,7 @@
 // adds the department's short name in front of it.
 
 /** The role segments a page address can start with. */
-export const ROLE_SEGMENTS = ['admin', 'i', 'l', 'rep', 'bu'] as const;
+export const ROLE_SEGMENTS = ['admin', 'i', 'l', 'rep', 'bu', 'eo'] as const;
 export type RoleSegment = (typeof ROLE_SEGMENTS)[number];
 
 const ADMIN_ROLES = ['hod', 'delegated_admin', 'admin'];
@@ -21,6 +21,7 @@ export function roleSegment(role?: string): RoleSegment {
   if (role === 'lecturer') return 'l';
   if (role === 'class_rep') return 'rep';
   if (role && BURSAR_ROLES.includes(role)) return 'bu';
+  if (role === 'exam_officer') return 'eo';
   return 'i';
 }
 
@@ -56,6 +57,7 @@ export function departmentProfilePath(urlCode?: string, role?: string): string {
   const segment = roleSegment(role);
   if (segment === 'admin') return tenantPath(urlCode, '/admin/profile');
   if (segment === 'l') return tenantPath(urlCode, '/l/profile');
+  if (segment === 'eo') return tenantPath(urlCode, '/eo/profile');
   return tenantPath(urlCode, '/i/profile');
 }
 

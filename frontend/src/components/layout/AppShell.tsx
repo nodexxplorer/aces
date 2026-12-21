@@ -25,7 +25,11 @@ const AppShell = () => {
   const { activeRole } = useRBAC();
   const isAdmin =
     isAdminArea(pathname) || activeRole === 'hod' || activeRole === 'admin' || activeRole === 'delegated_admin';
-  const isStaff = activeRole === 'lecturer' || activeRole === 'dept_bursar' || activeRole === 'class_bursar';
+  const isStaff =
+    activeRole === 'lecturer' ||
+    activeRole === 'dept_bursar' ||
+    activeRole === 'class_bursar' ||
+    activeRole === 'exam_officer';
 
   return (
     <div className="h-dvh bg-[var(--bg)] text-[var(--text)] flex flex-col overflow-hidden transition-colors duration-200 print:h-auto print:block print:overflow-visible">

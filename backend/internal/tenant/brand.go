@@ -11,6 +11,15 @@ import (
 // mail that names no department, and output with no department bound.
 const PlatformName = "Admin Pack"
 
+// SMTPSettings holds optional per-department SMTP overrides.
+type SMTPSettings struct {
+	Host     string
+	Port     int
+	Username string
+	Password string
+	From     string
+}
+
 // Brand is how a department names itself in what it sends out: emails,
 // receipts, PDFs, calendar feeds and the assistant.
 type Brand struct {
@@ -20,6 +29,7 @@ type Brand struct {
 	Institution  string
 	ContactEmail string
 	HasLogo      bool
+	SMTP         SMTPSettings
 }
 
 // PlatformBrand is the brand for output that no single department owns.
@@ -40,6 +50,13 @@ func BrandOf(t Tenant) Brand {
 		Institution:  strings.TrimSpace(t.Institution),
 		ContactEmail: strings.TrimSpace(t.ContactEmail),
 		HasLogo:      t.LogoType != "",
+		SMTP: SMTPSettings{
+			Host:     strings.TrimSpace(t.SMTPHost),
+			Port:     t.SMTPPort,
+			Username: strings.TrimSpace(t.SMTPUsername),
+			Password: t.SMTPPassword,
+			From:     strings.TrimSpace(t.SMTPFrom),
+		},
 	}
 }
 

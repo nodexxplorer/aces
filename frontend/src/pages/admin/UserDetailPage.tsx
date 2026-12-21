@@ -374,6 +374,7 @@ const UserDetailPage = () => {
                   >
                     <option value="student">Student</option>
                     <option value="lecturer">Lecturer</option>
+                    <option value="exam_officer">Exam Officer</option>
                     <option value="class_rep">Class Rep</option>
                     <option value="hod">HOD</option>
                     <option value="delegated_admin">Delegated Admin</option>
